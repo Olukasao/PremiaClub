@@ -1,0 +1,12 @@
+node_modules/
+.data/
+.env
+.env.local
+.env.*.local
+.next/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.log
+tests/screenshots/

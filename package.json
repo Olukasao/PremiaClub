@@ -1,0 +1,20 @@
+{
+  "name": "premiaclub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PremiaClub — plataforma de premiações (SANDBOX PRIVADO, sem publicação)",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "db:start": "./scripts/db-start.sh",
+    "db:stop": "./scripts/db-stop.sh",
+    "db:migrate": "npm -w @premiaclub/api run migrate",
+    "admin:create": "npm -w @premiaclub/api run admin:create",
+    "dev:api": "npm -w @premiaclub/api run dev",
+    "dev:worker": "npm -w @premiaclub/api run worker",
+    "dev:web": "npm -w @premiaclub/web run dev",
+    "test": "npm -w @premiaclub/api run test",
+    "typecheck": "npm -w @premiaclub/shared run typecheck && npm -w @premiaclub/api run typecheck && npm -w @premiaclub/web run typecheck",
+    "guard": "node scripts/sandbox-guard.mjs"
+  }
+}

@@ -1,0 +1,15 @@
+{ "name": "@premiaclub/api", "version": "0.1.0", "private": true, "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env.local src/server.ts",
+    "start": "tsx --env-file=../../.env.local src/server.ts",
+    "worker": "tsx --env-file=../../.env.local src/worker.ts",
+    "migrate": "tsx --env-file=../../.env.local src/db/migrate.ts",
+    "admin:create": "tsx --env-file=../../.env.local src/cli/create-admin.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.0.0", "@node-rs/argon2": "^2.0.0", "@premiaclub/shared": "*",
+    "fastify": "^5.0.0", "mysql2": "^3.11.0", "zod": "^3.25.0"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "tsx": "^4.19.0", "typescript": "^5.7.0", "vitest": "^3.0.0" } }
