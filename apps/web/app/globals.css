@@ -272,8 +272,8 @@ button { font: inherit; color: inherit; }
 .toast { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 100; max-width: 26rem; padding: .85rem 1.1rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--line-strong); border-left: 3px solid var(--ok); box-shadow: 0 20px 50px -20px rgb(0 0 0 / .7); font-size: .875rem; animation: toast .35s var(--ease-out); }
 .toast[data-tone="bad"] { border-left-color: var(--bad); }
 @keyframes toast { from { transform: translateY(10px); opacity: 0; } }
-.kv { display: grid; grid-template-columns: 10rem 1fr; gap: .55rem 1rem; margin: 0; font-size: .875rem; }
-.kv dt { color: var(--text-dim); } .kv dd { margin: 0; }
+.kv { display: grid; grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr); gap: .55rem 1rem; margin: 0; font-size: .875rem; }
+.kv dt { color: var(--text-dim); } .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .pill-tabs { display: flex; flex-wrap: wrap; max-width: 100%; gap: .25rem; padding: .25rem; border: 1px solid var(--line); border-radius: 8px; width: fit-content; background: var(--surface); }
 .pill-tabs button { border: 0; background: none; padding: .4rem .8rem; border-radius: 6px; font-size: .8125rem; color: var(--text-dim); cursor: pointer; }
 .pill-tabs button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }

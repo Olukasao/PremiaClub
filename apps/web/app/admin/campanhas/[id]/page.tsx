@@ -73,7 +73,7 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
           <section className="panel"><div className="panel-title">Histórico de estados</div><div className="table-wrap"><table className="table"><tbody>{data.stateHistory.map((h: any, i: number) => <tr key={i}><td>{fmtDate(h.created_at, true)}</td><td>{stateLabel(h.from_state)} → {stateLabel(h.to_state)}</td><td className="small">{h.reason}</td></tr>)}</tbody></table></div></section>
         </div>
 
-        <div className="grid content-start gap-5">
+        <div className="grid grid-cols-1 content-start gap-5">
           <section className="panel panel-pad">
             <dl className="kv"><dt>Modalidade</dt><dd>{c.kind}</dd><dt>Início</dt><dd>{fmtDate(c.startsAt, true)}</dd><dt>Fim</dt><dd>{fmtDate(c.endsAt, true)}</dd><dt>Apuração</dt><dd>{fmtDate(c.drawAt, true)}</dd><dt>Bilhetes</dt><dd className="tabular">{num(c.ticketsIssued)} / {num(c.maxTickets)}</dd><dt>Contemplados</dt><dd>{c.winnersCount}</dd><dt>Empresas</dt><dd>{data.partners.map((p: any) => `${p.trade_name}${p.role === "owner" ? " (responsável)" : ""}`).join(", ")}</dd></dl>
           </section>
@@ -83,7 +83,7 @@ export default function CampaignDetail({ params }: { params: Promise<{ id: strin
               <div className="gate" data-ok={data.compliance.sandboxValidation.ok || undefined}><strong>Validação técnica do sandbox</strong>{data.compliance.sandboxValidation.ok ? <p className="small mt-1">Pronta para agendar e ativar no sandbox.</p> : <ul className="small mt-1 list-disc pl-4">{data.compliance.sandboxValidation.missing.map((m: string) => <li key={m}>{m}</li>)}</ul>}</div>
               <div className="gate gate-bad"><strong>Publicação real: bloqueada</strong><p className="small mt-1">{data.compliance.productionBlockedReason}</p></div>
               <ul className="grid gap-1">{data.compliance.items.map((it: any) => (
-                <li key={it.item} className="flex items-center justify-between gap-3 py-1.5 text-sm" style={{ borderBottom: "1px solid var(--line)" }}>
+                <li key={it.item} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-sm" style={{ borderBottom: "1px solid var(--line)" }}>
                   <span>{it.label}</span>
                   <select aria-label={`Situação: ${it.label}`} className="select" style={{ height: 30, width: 140, fontSize: 12 }} value={it.status} onChange={async (e) => { if (await act.run(() => api(`/api/v1/campaigns/${id}/compliance`, { body: { item: it.item, status: e.target.value } }))) reload(); }}>
                     {Object.entries(CHECK_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
