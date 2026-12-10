@@ -40,4 +40,4 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/((?!_next/|favicon|prizes/|fonts/).*)"] };
+export const config = { matcher: ["/((?!_next/|favicon|prizes/|fonts/|models/).*)"] };

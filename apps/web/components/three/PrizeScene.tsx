@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { SHOWCASE, SHOWCASE_TRANSITION } from "../showcase-items";
 import { TicketMesh } from "./TicketScene";
 
@@ -230,11 +231,46 @@ function BillModel({ m, t }: { m: Mats; t: React.RefObject<number> }) {
   );
 }
 
+/* ---------------- modelos .glb opcionais (public/models) ----------------
+ * Se houver um arquivo para o item, ele substitui a versão procedural.
+ * O modelo é centralizado e escalado para caber no palco; se falhar ao carregar, fica a versão procedural.
+ */
+const FIT: Record<string, number> = { ticket: 3.4, console: 2.6, phone: 2.1, mug: 1.25, router: 2.3, bill: 2.3 };
+function useGlb(url: string | undefined, fit: number) {
+  const [obj, setObj] = useState<THREE.Object3D | null>(null);
+  useEffect(() => {
+    if (!url) return;
+    let alive = true;
+    new GLTFLoader().load(url, (g) => {
+      if (!alive) return;
+      const root = g.scene;
+      const box = new THREE.Box3().setFromObject(root);
+      const size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+      const k = fit / Math.max(size.x, size.y, size.z, 1e-6);
+      root.position.sub(center.multiplyScalar(k)); root.scale.setScalar(k);
+      root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && "envMapIntensity" in m) m.envMapIntensity = 1.15; });
+      const wrap = new THREE.Group(); wrap.add(root); setObj(wrap);
+    }, undefined, () => { /* sem o arquivo ou formato não suportado: segue o procedural */ });
+    return () => { alive = false; };
+  }, [url, fit]);
+  return obj;
+}
+function Item({ k, m, local, url }: { k: string; m: Mats; local: React.RefObject<number>; url?: string }) {
+  const glb = useGlb(url, FIT[k] ?? 2.4);
+  if (glb) return <primitive object={glb} />;
+  if (k === "ticket") return <TicketMesh number="047.829" />;
+  if (k === "console") return <ConsoleModel m={m} />;
+  if (k === "phone") return <PhoneModel m={m} />;
+  if (k === "mug") return <MugModel m={m} />;
+  if (k === "router") return <RouterModel m={m} />;
+  return <BillModel m={m} t={local} />;
+}
+
 /* ---------------- palco: transição entre itens ---------------- */
 const BASE: Record<string, number> = { ticket: 0.78, console: 0.92, phone: 1.05, mug: 1.4, router: 0.95, bill: 0.92 };
 const SWAY: Record<string, number> = { ticket: 0.5, console: 0.7, phone: 0.75, mug: 0.45, router: 0.45, bill: 0.32 };
 
-function Stage({ index, reduced, pointer }: { index: number; reduced: boolean; pointer: React.RefObject<{ x: number; y: number }> }) {
+function Stage({ index, reduced, pointer, models }: { index: number; reduced: boolean; pointer: React.RefObject<{ x: number; y: number }>; models: Record<string, string> }) {
   const m = useMats();
   const groups = useRef<(THREE.Group | null)[]>([]);
   const st = useRef({ cur: index, prev: -1, t0: -1, prevRot: 0 });
@@ -288,12 +324,7 @@ function Stage({ index, reduced, pointer }: { index: number; reduced: boolean; p
       <mesh ref={ringRef} material={ringMat} rotation={[0.25, 0, 0]}><torusGeometry args={[1, 0.006, 8, 128]} /></mesh>
       {SHOWCASE.map((it, i) => (
         <group key={it.key} ref={(el) => { groups.current[i] = el; }} visible={i === index}>
-          {it.key === "ticket" && <TicketMesh number="047.829" />}
-          {it.key === "console" && <ConsoleModel m={m} />}
-          {it.key === "phone" && <PhoneModel m={m} />}
-          {it.key === "mug" && <MugModel m={m} />}
-          {it.key === "router" && <RouterModel m={m} />}
-          {it.key === "bill" && <BillModel m={m} t={local} />}
+          <Item k={it.key} m={m} local={local} url={models[it.key]} />
         </group>
       ))}
     </>
@@ -332,15 +363,16 @@ function Lights() {
   }, [gl, scene]);
   return (
     <>
-      <ambientLight intensity={0.3} />
-      <directionalLight position={[3, 4, 5]} intensity={1.8} color="#FFF4DC" />
-      <pointLight position={[-4, 1, 2]} color="#8FB0FF" intensity={18} distance={14} />
-      <pointLight position={[3.5, -2, 3]} color={SUN} intensity={10} distance={12} />
+      <ambientLight intensity={0.2} />
+      <directionalLight position={[3, 4, 5]} intensity={1.25} color="#FFF4DC" />
+      <pointLight position={[-4, 1, 2]} color="#8FB0FF" intensity={9} distance={14} />
+      <pointLight position={[3.5, -2, 3]} color={SUN} intensity={5} distance={12} />
     </>
   );
 }
 
 export default function PrizeScene({ index }: { index: number }) {
+  const [models, setModels] = useState<Record<string, string>>({});
   const wrap = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
   const [visible, setVisible] = useState(true);
@@ -353,6 +385,12 @@ export default function PrizeScene({ index }: { index: number }) {
     if (wrap.current) io.observe(wrap.current);
     const onMove = (e: PointerEvent) => { pointer.current = { x: (e.clientX / window.innerWidth) * 2 - 1, y: (e.clientY / window.innerHeight) * 2 - 1 }; };
     window.addEventListener("pointermove", onMove, { passive: true });
+    fetch("/models/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      const files = (j?.files ?? {}) as Record<string, unknown>;
+      const safe: Record<string, string> = {};
+      for (const [k, v] of Object.entries(files)) if (typeof v === "string" && /^[a-z0-9._-]+\.glb$/i.test(v)) safe[k] = `/models/${v}`;
+      setModels(safe);
+    }).catch(() => {});
     return () => { io.disconnect(); mq.removeEventListener("change", onMq); window.removeEventListener("pointermove", onMove); };
   }, []);
   return (
@@ -361,10 +399,10 @@ export default function PrizeScene({ index }: { index: number }) {
         frameloop={!visible ? "never" : "always"}
         dpr={low ? [1, 1.25] : [1, 1.75]}
         camera={{ position: [0, 0, 6.5], fov: 34 }}
-        gl={{ antialias: !low, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace }}
+        gl={{ antialias: !low, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace, toneMappingExposure: 0.9 }}
       >
         <Lights />
-        <Stage index={index} reduced={reduced} pointer={pointer} />
+        <Stage index={index} reduced={reduced} pointer={pointer} models={models} />
         <Sparkles count={low ? 70 : 160} reduced={reduced} index={index} />
       </Canvas>
     </div>

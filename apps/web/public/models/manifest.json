@@ -1,0 +1,4 @@
+{
+  "_leia": "Coloque aqui os modelos .glb (sem compressão Draco/Meshopt) e registre em files. Chaves: ticket, console, phone, mug, router, bill. Licença e autor de cada modelo vão em docs/ASSETS.md.",
+  "files": {}
+}
