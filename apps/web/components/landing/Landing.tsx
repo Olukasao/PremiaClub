@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import HeroShowcase from "@/components/HeroShowcase";
+import HowStory from "@/components/landing/HowStory";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { TicketCard } from "@/components/TicketCard";
 import { fmtDate, lucky } from "@/lib/api";
@@ -10,7 +11,7 @@ import { KIND, STATE, pub, type PublicCampaign as Campaign, type PublicDrawRow }
 function Hero({ campaigns }: { campaigns: Campaign[] }) {
   const active = campaigns.filter((c) => c.state === "ACTIVE").length;
   return (
-    <section className="hero" aria-labelledby="hero-title">
+    <section className="hero hero-premium" aria-labelledby="hero-title">
       <div className="wrap hero-grid">
         <div className="hero-copy">
           <p className="small hero-kicker hero-in" style={{ "--i": 0 } as React.CSSProperties}>Ambiente privado de demonstração</p>
@@ -73,26 +74,6 @@ function Campaigns({ items }: { items: Campaign[] }) {
             </ul>
           </div>
         )}
-      </div>
-    </section>
-  );
-}
-
-function HowItWorks() {
-  const steps = [
-    ["Escolha uma campanha elegível", "Veja quem é a empresa responsável, o regulamento e o que conta para participar — por exemplo, pagar a fatura até o vencimento."],
-    ["Receba seus números da sorte", "Quando a regra é cumprida, o número é emitido automaticamente e aparece na sua carteira, com código de verificação."],
-    ["Acompanhe a apuração", "Na data marcada, os bilhetes válidos são congelados num snapshot com hash e o resultado é registrado antes de qualquer exibição."],
-  ];
-  return (
-    <section id="como-funciona" className="section section-alt" aria-labelledby="how-title">
-      <div className="wrap how">
-        <h2 id="how-title" className="h2">Três passos, nenhuma letra miúda escondida.</h2>
-        <ol className="how-steps">
-          {steps.map(([t, d], i) => (
-            <li key={t}><span className="how-n tabular" aria-hidden="true">{i + 1}</span><div><h3 className="h3">{t}</h3><p className="body mt-2">{d}</p></div></li>
-          ))}
-        </ol>
       </div>
     </section>
   );
@@ -246,11 +227,11 @@ export default function Landing() {
   }, []);
   return (
     <div className="sorte">
-      <SiteHeader />
+      <SiteHeader overlay />
       <main id="conteudo">
         <Hero campaigns={campaigns} />
         <Campaigns items={campaigns} />
-        <HowItWorks />
+        <HowStory />
         <WalletDemo />
         <Partners />
         <Transparency />

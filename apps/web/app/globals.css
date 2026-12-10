@@ -587,3 +587,85 @@ body:has(.sorte) { background: #F6F8FF; }
 @keyframes hero-stage-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hero-in, .hero-visual .showcase-stage { animation: none; } }
 } /* fim @layer components */
+
+/* ==========================================================================
+   Home premium (10/12): cabeçalho sobre o topo, palco escuro da roda da sorte
+   e "Como funciona" contado pela rolagem.
+   ========================================================================== */
+@layer components {
+.sorte .hero.hero-premium {
+  margin-top: -4rem; padding-top: 4rem;
+  min-height: 100svh;
+  background:
+    radial-gradient(48% 60% at 74% 46%, rgb(255 210 63 / .16), transparent 70%),
+    radial-gradient(70% 80% at 76% 50%, rgb(47 86 255 / .55), transparent 72%),
+    radial-gradient(90% 70% at 0% 100%, rgb(9 16 64 / .9), transparent 70%),
+    linear-gradient(180deg, #0B1752 0%, #0E1C66 55%, #0A144A 100%);
+}
+.sorte .hero.hero-premium::after { content: ""; position: absolute; inset: auto 0 0; height: 18vh; background: linear-gradient(transparent, rgb(6 12 46 / .55)); pointer-events: none; }
+.sorte .site-header.is-overlay:not(.is-scrolled) { background: transparent; border-bottom-color: transparent; backdrop-filter: none; color: #fff; }
+.sorte .site-header.is-overlay:not(.is-scrolled) nav a { color: rgb(255 255 255 / .72); }
+.sorte .site-header.is-overlay:not(.is-scrolled) nav a:hover,
+.sorte .site-header.is-overlay:not(.is-scrolled) .site-nav a[aria-current="page"] { color: #fff; }
+.sorte .site-header.is-overlay:not(.is-scrolled) .site-nav a[aria-current="page"]::after { background: var(--sun); }
+.sorte .site-header.is-overlay:not(.is-scrolled) .btn-ghost { color: #fff; border-color: rgb(255 255 255 / .45); }
+
+/* Como funciona */
+.story { position: relative; background: var(--bg); }
+.story-pin { padding-block: clamp(5rem, 10vw, 8rem); }
+.story-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+.story-steps { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; gap: 1.75rem; }
+.story-steps li { display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; transition: opacity .5s var(--ease-out); }
+.story-n { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; border: 1.5px solid var(--line-strong); font-size: .9rem; font-weight: 650; color: var(--text-dim); transition: background .4s, color .4s, border-color .4s; }
+.story-stage { position: relative; display: grid; gap: 1.25rem; }
+.story-glow { display: none; }
+.story-card { position: relative; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 30px 60px -30px rgb(13 26 74 / .35); padding: 1.5rem 1.75rem; }
+.story-chip { font-size: .75rem; padding: .25rem .6rem; border-radius: 999px; background: var(--surface-2); color: var(--text-dim); }
+.story-bill-head, .story-draw-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-weight: 600; }
+.story-bill-value { margin-top: 1.25rem; font-size: 2.6rem; font-weight: 650; letter-spacing: -.04em; }
+.story-bill-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0 0; }
+.story-bill-rows dt { font-size: .75rem; color: var(--text-dim); }
+.story-bill-rows dd { margin: .2rem 0 0; font-weight: 600; }
+.story-stamp { position: absolute; right: 1.5rem; bottom: 1.4rem; padding: .45rem .9rem; border: 2px solid var(--ok); border-radius: 8px; color: var(--ok); font-weight: 750; font-size: .85rem; transform: rotate(-6deg); }
+.story-ticket { display: grid; grid-template-columns: 1fr auto; padding: 0; overflow: hidden; background: linear-gradient(135deg, #142A9E, #0B1752); color: #fff; border: 0; }
+.story-ticket-main { display: grid; gap: .35rem; padding: 1.6rem 1.75rem; }
+.story-ticket-brand { font-size: .78rem; color: var(--sun); font-weight: 650; }
+.story-ticket-num { font-size: clamp(2.6rem, 4.4vw, 3.6rem); font-weight: 680; letter-spacing: -.02em; line-height: 1.05; color: var(--sun); }
+.story-ticket-meta { font-size: .8rem; color: rgb(255 255 255 / .72); }
+.story-ticket-stub { display: grid; place-items: center; width: 4.5rem; border-left: 2px dashed rgb(255 255 255 / .28); }
+.story-ticket-stub span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .75rem; font-weight: 700; color: rgb(255 255 255 / .8); }
+.story-draw-list { list-style: none; margin: 1.1rem 0 0; padding: 0; display: grid; gap: .35rem; }
+.story-draw-list li { display: flex; justify-content: space-between; align-items: center; padding: .55rem .8rem; border-radius: 10px; color: var(--text-dim); font-weight: 600; }
+.story-draw-list li[data-me] { background: var(--sun); color: var(--navy); }
+.story-draw-list em { font-style: normal; font-size: .75rem; font-weight: 700; }
+.story-draw-foot { margin-top: 1rem; font-size: .8rem; color: var(--text-dim); }
+
+/* Versão presa na tela (computador, com movimento) */
+.story.is-pinned { height: 330vh; }
+.story.is-pinned .story-pin { position: sticky; top: 0; height: 100svh; display: grid; align-items: center; padding-block: 4rem 2rem; }
+.story.is-pinned .story-steps li { opacity: .38; }
+.story.is-pinned .story-steps li[aria-current="step"] { opacity: 1; }
+.story.is-pinned .story-steps li[data-done] { opacity: .6; }
+.story.is-pinned .story-steps li[aria-current="step"] .story-n { background: var(--royal); border-color: var(--royal); color: #fff; }
+.story.is-pinned .story-steps li[data-done] .story-n { background: var(--surface-2); border-color: transparent; color: var(--royal); }
+.story.is-pinned .story-stage { display: grid; place-items: center; height: min(440px, 58svh); }
+.story.is-pinned .story-glow { display: block; position: absolute; inset: -12% 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(35 65 224 / .16), transparent); transition: background .8s; }
+.story.is-pinned[data-step="2"] .story-glow { background: radial-gradient(closest-side, rgb(255 210 63 / .28), transparent); }
+.story.is-pinned .story-card { grid-area: 1 / 1; width: min(100%, 460px);
+  opacity: 0; transform: translateY(40px) scale(.94) rotateX(8deg); filter: blur(6px);
+  transition: opacity .7s var(--ease-out), transform .9s var(--ease-out), filter .7s var(--ease-out); }
+.story.is-pinned .story-stage { perspective: 1200px; }
+.story.is-pinned[data-step="0"] [data-layer="0"],
+.story.is-pinned[data-step="1"] [data-layer="1"],
+.story.is-pinned[data-step="2"] [data-layer="2"] { opacity: 1; transform: none; filter: none; }
+/* o que já passou sobe e some; o carimbo bate quando a fatura chega */
+.story.is-pinned[data-step="1"] [data-layer="0"], .story.is-pinned[data-step="2"] [data-layer="0"],
+.story.is-pinned[data-step="2"] [data-layer="1"] { transform: translateY(-60px) scale(.9); }
+.story.is-pinned .story-stamp { opacity: 0; transform: rotate(-6deg) scale(1.8); transition: opacity .3s .45s, transform .45s .45s cubic-bezier(.2, 1.6, .4, 1); }
+.story.is-pinned[data-step="0"] .story-stamp { opacity: 1; transform: rotate(-6deg) scale(1); }
+.story.is-pinned .story-draw-list li[data-me] { background: transparent; color: var(--text-dim); transition: background .5s .7s, color .5s .7s; }
+.story.is-pinned[data-step="2"] .story-draw-list li[data-me] { background: var(--sun); color: var(--navy); }
+.story-rail { position: absolute; left: 50%; bottom: 1.75rem; width: 7rem; height: 3px; translate: -50% 0; border-radius: 3px; background: var(--line); overflow: hidden; }
+.story-rail span { position: absolute; inset: 0; background: var(--royal); transform-origin: left; transform: scaleX(var(--story-p, 0)); }
+@media (max-width: 1023px) { .story-grid { grid-template-columns: 1fr; } }
+}

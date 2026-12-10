@@ -17,8 +17,6 @@ const SUN = "#FFD23F", ROYAL = "#2341E0", NAVY = "#0D1A4A";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
-const easeInCubic = (t: number) => t * t * t;
 const easeOutBack = (t: number) => { const c1 = 1.2, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
 
 function fam() { return typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "system-ui, sans-serif"; }
@@ -235,7 +233,7 @@ function BillModel({ m, t }: { m: Mats; t: React.RefObject<number> }) {
  * Se houver um arquivo para o item, ele substitui a versão procedural.
  * O modelo é centralizado e escalado para caber no palco; se falhar ao carregar, fica a versão procedural.
  */
-const FIT: Record<string, number> = { ticket: 3.4, console: 2.6, phone: 1.65, mug: 1.25, router: 2.3, bill: 2.3 };
+const FIT: Record<string, number> = { ticket: 3.4, console: 2.1, phone: 1.65, mug: 1.25, router: 2.3, bill: 2.3 };
 function useGlb(url: string | undefined, fit: number) {
   const [obj, setObj] = useState<THREE.Object3D | null>(null);
   useEffect(() => {
@@ -267,66 +265,89 @@ function Item({ k, m, local, url }: { k: string; m: Mats; local: React.RefObject
 }
 
 /* ---------------- palco: transição entre itens ---------------- */
-const BASE: Record<string, number> = { ticket: 0.78, console: 0.92, phone: 1.05, mug: 1.4, router: 0.95, bill: 0.92 };
+const BASE: Record<string, number> = { ticket: 0.82, console: 0.92, phone: 1.05, mug: 1.3, router: 0.95, bill: 0.85 };
 const SWAY: Record<string, number> = { ticket: 0.5, console: 0.7, phone: 0.75, mug: 0.45, router: 0.45, bill: 0.32 };
+
+/* ---------------- palco: roda da sorte ----------------
+ * Os 6 prêmios ficam numa roda deitada. Na troca, a roda gira até o próximo prêmio parar na frente,
+ * com arrancada rápida e parada lenta (como uma roleta). O da frente cresce e recebe a luz; os de trás
+ * recuam no escuro (neblina da cena). Sem quique e sem anel de luz.
+ */
+// roda achatada: funda (Z) e estreita (X), para os vizinhos ficarem atrás do prêmio e não invadirem o texto
+const WHEEL_RX = 1.5, WHEEL_RZ = 3.1;
+const STEP = (Math.PI * 2) / SHOWCASE.length;
+// arrancada rápida, parada longa e suave (quártica de saída sobre um leve ease-in no começo)
+const spinEase = (t: number) => { const a = clamp01(t); const k = a < 0.12 ? (a / 0.12) ** 2 * 0.12 : a; return 1 - Math.pow(1 - k, 4); };
 
 function Stage({ index, reduced, pointer, models }: { index: number; reduced: boolean; pointer: React.RefObject<{ x: number; y: number }>; models: Record<string, string> }) {
   const m = useMats();
+  const wheel = useRef<THREE.Group>(null);
   const groups = useRef<(THREE.Group | null)[]>([]);
-  const st = useRef({ cur: index, prev: -1, t0: -1, prevRot: 0 });
-  const local = useRef(1); // progresso da entrada do item atual (0..1+), lido pela medalha da fatura
-  const ringRef = useRef<THREE.Mesh>(null);
-  const ringMat = useMemo(() => new THREE.MeshBasicMaterial({ color: SUN, transparent: true, opacity: 0, depthWrite: false }), []);
-  const halo = useMemo(() => new THREE.MeshBasicMaterial({ map: radialTex("rgba(255,236,170,.75)"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }), []);
-  const floor = useMemo(() => new THREE.MeshBasicMaterial({ map: radialTex("rgba(255,255,255,.55)"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35 }), []);
+  const st = useRef({ from: -index * STEP, to: -index * STEP, t0: -1, cur: index });
+  const local = useRef(2); // a medalha da fatura lê este valor (entrada do item da frente)
+  const lastFront = useRef(index);
+  const frontT0 = useRef(0);
+  const halo = useMemo(() => new THREE.MeshBasicMaterial({ map: radialTex("rgba(255,226,140,.8)"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 }), []);
+  const floor = useMemo(() => new THREE.MeshBasicMaterial({ map: radialTex("rgba(255,255,255,.6)"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.32 }), []);
 
   useEffect(() => {
-    if (index === st.current.cur) return;
-    const g = groups.current[st.current.cur];
-    st.current = { prev: st.current.cur, cur: index, t0: -1, prevRot: g ? g.rotation.y : 0 };
+    const c = st.current;
+    if (index === c.cur) return;
+    const now = (wheel.current?.userData.rot as number | undefined) ?? c.to;
+    // sempre gira no mesmo sentido (para a frente), mesmo quando volta para o primeiro
+    let target = -index * STEP;
+    while (target > now - 1e-3) target -= Math.PI * 2;
+    while (target < now - Math.PI * 2 + 1e-3) target += Math.PI * 2;
+    st.current = { from: now, to: target, t0: -1, cur: index };
   }, [index]);
 
   useFrame((s) => {
     const now = s.clock.elapsedTime;
-    if (st.current.t0 < 0) st.current.t0 = now;
+    const c = st.current;
+    if (c.t0 < 0) c.t0 = now;
     const T = SHOWCASE_TRANSITION / 1000;
-    const p = reduced ? 1 : clamp01((now - st.current.t0) / T);
+    const p = reduced ? 1 : clamp01((now - c.t0) / T);
+    const rot = lerp(c.from, c.to, reduced ? 1 : spinEase(p));
+    if (wheel.current) wheel.current.userData.rot = rot;
     const px = pointer.current?.x ?? 0, py = pointer.current?.y ?? 0;
-    local.current = reduced ? 2 : (now - st.current.t0) / T;
+    // quem está na frente agora (para o brilho e a medalha)
+    let front = 0, best = -2;
     SHOWCASE.forEach((it, i) => {
       const g = groups.current[i]; if (!g) return;
+      const ang = i * STEP + rot; // ângulo do item em relação à frente
+      const facing = Math.cos(ang); // 1 = frente, -1 = atrás
+      if (facing > best) { best = facing; front = i; }
+      const near = Math.pow(Math.max(0, facing), 3);
       const base = BASE[it.key] ?? 1;
-      if (i === st.current.cur) {
-        const e = reduced ? 1 : easeOutExpo(clamp01((p - 0.28) / 0.72));
-        g.visible = e > 0.001;
-        g.scale.setScalar(base * lerp(0.2, 1, reduced ? 1 : easeOutBack(clamp01((p - 0.28) / 0.72))));
-        const idle = reduced ? 0 : Math.sin(now * 0.45) * (SWAY[it.key] ?? 0.5);
-        g.rotation.y = lerp(-2.4, 0, e) + idle + px * 0.2;
-        g.rotation.x = lerp(0.4, 0, e) + py * -0.1;
-        g.position.set(0, lerp(-1.1, 0, e) + (reduced ? 0 : Math.sin(now * 0.9) * 0.06), lerp(-1.2, 0, e));
-      } else if (i === st.current.prev && p < 0.5) {
-        const e = easeInCubic(p / 0.5);
-        g.visible = true;
-        g.scale.setScalar(base * Math.max(0.0001, 1 - e));
-        g.rotation.y = st.current.prevRot + e * 2.2;
-        g.position.set(0, e * 1.0, -e * 1.4);
-      } else g.visible = false;
+      g.scale.setScalar(base * (0.42 + 0.58 * near));
+      const holder = g.parent; if (holder) holder.position.set(Math.sin(ang) * WHEEL_RX, 0, Math.cos(ang) * WHEEL_RZ);
+      // cada item olha para a câmera; o da frente balança devagar e acompanha o mouse
+      const idle = reduced ? 0 : Math.sin(now * 0.45 + i) * (SWAY[it.key] ?? 0.5) * near;
+      g.rotation.y = idle + px * 0.18 * near;
+      g.rotation.x = py * -0.08 * near;
+      g.position.y = (reduced ? 0 : Math.sin(now * 0.9 + i * 1.3) * 0.05) - (1 - near) * 0.35;
+      g.visible = facing > -0.55; // os de trás de tudo nem desenha (economiza e não aparece pela neblina)
     });
-    // anel de luz que atravessa a troca
-    const r = clamp01((p - 0.2) / 0.55);
-    if (ringRef.current) { ringRef.current.scale.setScalar(0.3 + easeOutExpo(r) * 2.4); ringMat.opacity = reduced || p >= 1 ? 0 : Math.sin(r * Math.PI) * 0.55; }
+    if (front !== lastFront.current) { lastFront.current = front; frontT0.current = now; }
+    local.current = reduced ? 2 : (now - frontT0.current) / 0.9;
+    halo.opacity = 0.32 + 0.22 * clamp01(best);
   });
 
   return (
     <>
-      <mesh position={[0, 0.1, -1.6]} material={halo}><planeGeometry args={[6, 6]} /></mesh>
-      <mesh position={[0, -1.55, -0.2]} rotation={[-Math.PI / 2.15, 0, 0]} material={floor}><planeGeometry args={[3.6, 1.6]} /></mesh>
-      <mesh ref={ringRef} material={ringMat} rotation={[0.25, 0, 0]}><torusGeometry args={[1, 0.006, 8, 128]} /></mesh>
-      {SHOWCASE.map((it, i) => (
-        <group key={it.key} ref={(el) => { groups.current[i] = el; }} visible={i === index}>
-          <Item k={it.key} m={m} local={local} url={models[it.key]} />
+      <mesh position={[0, 0.1, -1.4]} material={halo}><planeGeometry args={[6.5, 6.5]} /></mesh>
+      <mesh position={[0, -1.6, -0.6]} rotation={[-Math.PI / 2.1, 0, 0]} material={floor}><planeGeometry args={[4.2, 2]} /></mesh>
+      <group position={[0, 0, -WHEEL_RZ]}>
+        <group ref={wheel}>
+          {SHOWCASE.map((it, i) => (
+            <group key={it.key}>
+              <group ref={(el) => { groups.current[i] = el; }}>
+                <Item k={it.key} m={m} local={local} url={models[it.key]} />
+              </group>
+            </group>
+          ))}
         </group>
-      ))}
+      </group>
     </>
   );
 }
@@ -350,7 +371,7 @@ function Rig({ reduced, pointer, root }: { reduced: boolean; pointer: React.RefO
       lerp(7.6, 4.9, k),
     );
     s.camera.lookAt(0, -0.05, 0);
-    if (root.current) root.current.scale.setScalar(1.3 * (0.82 + 0.18 * k)); // vitrine grande, como o globo da AcessaNet
+    if (root.current) root.current.scale.setScalar(1.1 * (0.82 + 0.18 * k)); // vitrine grande, como o globo da AcessaNet
   });
   return null;
 }
@@ -420,6 +441,7 @@ export default function PrizeScene({ index, models }: { index: number; models: R
         gl={{ antialias: !low, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace, toneMappingExposure: 0.9 }}
       >
         <Lights />
+        <fog attach="fog" args={["#14237A", 6.2, 13]} />
         <Rig reduced={reduced} pointer={pointer} root={root} />
         <group ref={root}>
           <Stage index={index} reduced={reduced} pointer={pointer} models={models} />

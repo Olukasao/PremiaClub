@@ -12,4 +12,4 @@ export type ShowcaseKey = (typeof SHOWCASE)[number]["key"];
 
 /** Tempo de cada item na tela e da transição (ms). */
 export const SHOWCASE_HOLD = 5200;
-export const SHOWCASE_TRANSITION = 1500;
+export const SHOWCASE_TRANSITION = 1900;

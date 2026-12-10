@@ -16,7 +16,7 @@ const NAV = [
 type Me = { authenticated: boolean; view?: { role: string } };
 
 /** Topo público: navegação + "Entrar". Quem já está logado vê o atalho para a própria área. */
-export function SiteHeader() {
+export function SiteHeader({ overlay = false }: { overlay?: boolean } = {}) {
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -28,7 +28,7 @@ export function SiteHeader() {
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const area = me?.authenticated ? (me.view?.role === "PARTICIPANT" ? { href: "/carteira", label: "Minha carteira" } : { href: "/admin", label: "Painel" }) : null;
   return (
-    <header className={`site-header ${scrolled || open ? "is-scrolled" : ""}`}>
+    <header className={`site-header ${overlay ? "is-overlay" : ""} ${scrolled || open ? "is-scrolled" : ""}`}>
       <div className="wrap flex h-16 items-center justify-between gap-3">
         <Logo />
         <nav aria-label="Principal" className="site-nav hidden lg:flex">
