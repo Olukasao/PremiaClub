@@ -4,9 +4,9 @@ A vitrine do topo mostra seis prêmios em 3D: `ticket`, `console`, `phone`, `mug
 
 ## Como colocar um modelo
 
-1. Baixe o modelo em **glTF binário (.glb)**, sem compressão Draco ou Meshopt (o site não carrega WebAssembly).
-2. Copie para `apps/web/public/models/`, com nome simples (ex.: `console.glb`).
-3. Registre em `apps/web/public/models/manifest.json`, por exemplo `"files": { "console": "console.glb" }`.
+1. Baixe em **.glb** ou **.gltf** (com o `.bin` junto), sem compressão Draco ou Meshopt (o site não carrega WebAssembly).
+2. Copie para `apps/web/public/models/` ou para uma subpasta (ex.: `ps5/scene.gltf`).
+3. Registre em `apps/web/public/models/manifest.json`: `"files": { "console": "ps5/scene.gltf" }` e, se a licença pedir crédito, `"credits": { "console": "Modelo 3D … por …, CC BY 4.0." }`.
 4. `npm run build:prod && pm2 restart premiaclub-web premiaclub-web-lan`.
 
 O site centraliza e ajusta o tamanho sozinho. Se o arquivo não abrir, volta para a versão desenhada em código.
@@ -15,7 +15,7 @@ O site centraliza e ajusta o tamanho sozinho. Se o arquivo não abrir, volta par
 
 | Item | Arquivo | Autor | Fonte | Licença | Observação |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | — | nenhum modelo externo ainda |
+| console | `ps5/scene.gltf` + `scene.bin` | rtql8d | https://sketchfab.com/3d-models/ps5-d788de3735964151a3e24fd59c0f1956 | CC BY 4.0 | Colocado pelo dono em 10/12. 12,5 mil triângulos, sem texturas nem extensões. Crédito exibido na vitrine |
 
 - Use só modelos com licença que permita o uso (CC0, CC BY com crédito, ou comprada). Anote aqui autor e link.
 - Modelos de produtos reais (console, celular) reproduzem marcas e desenho de terceiros. No sandbox é demonstração; antes de uso público ou comercial, precisa de revisão jurídica (marca/desenho industrial) e, de preferência, modelos sem logotipo.

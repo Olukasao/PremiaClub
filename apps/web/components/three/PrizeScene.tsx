@@ -371,8 +371,7 @@ function Lights() {
   );
 }
 
-export default function PrizeScene({ index }: { index: number }) {
-  const [models, setModels] = useState<Record<string, string>>({});
+export default function PrizeScene({ index, models }: { index: number; models: Record<string, string> }) {
   const wrap = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
   const [visible, setVisible] = useState(true);
@@ -385,12 +384,6 @@ export default function PrizeScene({ index }: { index: number }) {
     if (wrap.current) io.observe(wrap.current);
     const onMove = (e: PointerEvent) => { pointer.current = { x: (e.clientX / window.innerWidth) * 2 - 1, y: (e.clientY / window.innerHeight) * 2 - 1 }; };
     window.addEventListener("pointermove", onMove, { passive: true });
-    fetch("/models/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-      const files = (j?.files ?? {}) as Record<string, unknown>;
-      const safe: Record<string, string> = {};
-      for (const [k, v] of Object.entries(files)) if (typeof v === "string" && /^[a-z0-9._-]+\.glb$/i.test(v)) safe[k] = `/models/${v}`;
-      setModels(safe);
-    }).catch(() => {});
     return () => { io.disconnect(); mq.removeEventListener("change", onMq); window.removeEventListener("pointermove", onMove); };
   }, []);
   return (

@@ -16,6 +16,18 @@ export default function HeroShowcase() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [models, setModels] = useState<Record<string, string>>({});
+  const [credits, setCredits] = useState<Record<string, string>>({});
+  // Modelos .glb/.gltf opcionais (public/models/manifest.json). Só caminhos simples dentro de /models.
+  useEffect(() => {
+    fetch("/models/manifest.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      const files = (j?.files ?? {}) as Record<string, unknown>, cr = (j?.credits ?? {}) as Record<string, unknown>;
+      const ok: Record<string, string> = {}, c: Record<string, string> = {};
+      for (const [k, v] of Object.entries(files)) if (typeof v === "string" && /^[a-z0-9_-]+(\/[a-z0-9_-]+)?\.(glb|gltf)$/i.test(v)) ok[k] = `/models/${v}`;
+      for (const [k, v] of Object.entries(cr)) if (ok[k] && typeof v === "string") c[k] = v.slice(0, 160);
+      setModels(ok); setCredits(c);
+    }).catch(() => {});
+  }, []);
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     setReduced(matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -34,7 +46,7 @@ export default function HeroShowcase() {
     <div className="showcase-3d">
       <div className="showcase-stage">
         {mode === "static" && <div className="absolute inset-0 grid place-items-center"><StaticTicket number="047.829" /></div>}
-        {mode === "3d" && <PrizeScene index={i} />}
+        {mode === "3d" && <PrizeScene index={i} models={models} />}
       </div>
       {mode === "3d" && (
         <div className="showcase-caption">
@@ -59,7 +71,7 @@ export default function HeroShowcase() {
           </div>
         </div>
       )}
-      {mode === "3d" && <p className="showcase-disclaimer">Prêmios ilustrativos do ambiente de demonstração.</p>}
+      {mode === "3d" && <p className="showcase-disclaimer">Prêmios ilustrativos do ambiente de demonstração.{credits[item.key] ? ` ${credits[item.key]}` : ""}</p>}
     </div>
   );
 }
