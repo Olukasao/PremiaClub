@@ -123,6 +123,9 @@ export async function loadActor(db: Pool, cfg: AppConfig, req: FastifyRequest): 
   const [roles] = await db.query<any[]>("SELECT role_code FROM user_roles WHERE user_id = ?", [s.user_id]);
   const [mem] = await db.query<any[]>("SELECT tenant_id, role_code FROM tenant_memberships WHERE user_id = ?", [s.user_id]);
   const isSuper = roles.some((x) => x.role_code === "SUPER_ADMIN");
+  // O papel ainda não é guardado por empresa. Papéis diferentes em empresas diferentes dariam a uma
+  // empresa os direitos do papel da outra (achado A3): recusa a sessão até existir papel por empresa.
+  if (!isSuper && new Set(mem.map((m) => m.role_code)).size > 1) return undefined;
   let realRole: Role = isSuper ? "SUPER_ADMIN" : ((mem[0]?.role_code as Role) ?? "PARTICIPANT");
   let tenantIds: Actor["tenantIds"] = isSuper ? "ALL" : mem.map((m) => m.tenant_id);
   let role = realRole;
@@ -208,7 +211,9 @@ export function authRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
     }
     // Rotação: sessão pré-MFA é revogada e uma nova (verificada) é criada.
     const out = await withTx(db, async (tx) => {
-      await tx.query("UPDATE users SET totp_enabled = 1, totp_last_step = ? WHERE id = ?", [step, a.userId]);
+      // Condicional: duas requisições simultâneas com o mesmo código não podem passar as duas (achado A6).
+      const [u2] = await tx.query<any>("UPDATE users SET totp_enabled = 1, totp_last_step = ? WHERE id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)", [step, a.userId, step]);
+      if (u2.affectedRows !== 1) throw new AppError(401, "invalid_code", "Código inválido.");
       await tx.query("UPDATE sessions SET revoked_at = NOW(3) WHERE id = ?", [a.sessionId]);
       await audit(tx, cfg.auditChainKey, { actorKind: "user", actorId: a.userId, action: enrolling ? "auth.mfa_enrolled" : "auth.login_success", ipHash: req.ipHash ?? null });
       return true;

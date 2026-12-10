@@ -69,10 +69,20 @@ export async function transitionInTx(tx: PoolConnection, cfg: AppConfig, campaig
     const g = await complianceGate(tx, campaignId);
     if (!g.sandboxValidation.ok) throw new AppError(409, "validation_failed", "A campanha ainda não passou na validação: " + g.sandboxValidation.missing.join(" "));
   }
+  let testTicketsCancelled = 0;
+  if (from === "SANDBOX_TESTING" && to !== "SANDBOX_TESTING") {
+    // Bilhetes emitidos durante o teste não entram na apuração real (achado A9): cancela e zera a contagem.
+    const [tt] = await tx.query<any[]>("SELECT id FROM tickets WHERE campaign_id=? AND status='valid' FOR UPDATE", [campaignId]);
+    for (const row of tt) await tx.query("INSERT INTO ticket_events (ticket_id, kind, detail) VALUES (?, 'cancelled', ?)", [row.id, JSON.stringify({ reason: "fim do período de teste" })]);
+    await tx.query("UPDATE tickets SET status='cancelled', cancelled_at=NOW(3) WHERE campaign_id=? AND status='valid'", [campaignId]);
+    await tx.query("UPDATE ticket_allocations SET issued=0 WHERE campaign_id=?", [campaignId]);
+    await tx.query("UPDATE campaigns SET tickets_issued=0 WHERE id=?", [campaignId]);
+    testTicketsCancelled = tt.length;
+  }
   await tx.query("UPDATE campaigns SET state=?, version=version+1 WHERE id=?", [to, campaignId]);
   await tx.query("INSERT INTO campaign_state_events (campaign_id, from_state, to_state, actor_id, reason) VALUES (?,?,?,?,?)", [campaignId, from, to, actorId, reason.slice(0, 300)]);
-  await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind: actorId ? "user" : "system", action: "campaign.transition", targetType: "campaign", targetId: campaignId, detail: { from, to } });
-  return { from, to };
+  await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind: actorId ? "user" : "system", action: "campaign.transition", targetType: "campaign", targetId: campaignId, detail: { from, to, testTicketsCancelled } });
+  return { from, to, testTicketsCancelled };
 }
 
 /* ============================ Schemas ============================ */
@@ -110,7 +120,7 @@ export function campaignDto(r: any) {
   };
 }
 
-async function loadCampaignFor(db: Pool, actor: Actor, id: string) {
+export async function loadCampaignFor(db: Pool, actor: Actor, id: string) {
   const [r] = await db.query<any[]>("SELECT c.*, t.trade_name FROM campaigns c JOIN tenants t ON t.id=c.tenant_id WHERE c.id=?", [id]);
   const c = r[0];
   if (!c) throw notFound("Campanha");

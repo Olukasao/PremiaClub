@@ -116,6 +116,8 @@ export class TicketIssuanceEngine {
       if (["SNAPSHOT_LOCKED", "DRAWN", "ARCHIVED"].includes(row.state)) { blocked++; continue; }
       await tx.query("UPDATE tickets SET status='cancelled', cancelled_at=NOW(3) WHERE id=?", [row.id]);
       await tx.query("INSERT INTO ticket_events (ticket_id, kind, detail) VALUES (?, 'cancelled', ?)", [row.id, JSON.stringify({ reason })]);
+      // Devolve a capacidade: sem isso, ciclos de compra+estorno esgotariam max_tickets (achado A2 da revisão).
+      await tx.query("UPDATE campaigns SET tickets_issued = GREATEST(tickets_issued - 1, 0) WHERE id=?", [row.campaign_id]);
       await tx.query("UPDATE ticket_allocations SET issued = GREATEST(issued - 1, 0) WHERE campaign_id=? AND scope='participant' AND scope_ref=?", [row.campaign_id, row.participant_id]);
       if (row.external_contract_id)
         await tx.query("UPDATE ticket_allocations SET issued = GREATEST(issued - 1, 0) WHERE campaign_id=? AND scope='contract' AND scope_ref=?", [row.campaign_id, `${row.tenant_id}:${row.external_contract_id}`]);

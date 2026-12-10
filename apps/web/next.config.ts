@@ -13,6 +13,8 @@ const csp = [
 ].join("; ");
 
 const config: NextConfig = {
+  // Permite um build de medição separado (ex.: PC_DIST_DIR=.next-prod) sem tocar no .next do servidor de desenvolvimento.
+  distDir: process.env.PC_DIST_DIR || ".next",
   poweredByHeader: false,
   devIndicators: false,
   reactStrictMode: true,

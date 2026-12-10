@@ -8,6 +8,7 @@ import { encrypt, sha256, token, uuid, decrypt } from "../lib/crypto.js";
 import { withTx } from "../db/pool.js";
 import { assertTenant, requirePerm, tenantScope } from "./auth.js";
 import { DrawEngine } from "./draw.js";
+import { loadCampaignFor } from "./campaigns.js";
 import { assertMockUrl } from "./integrations/providers.js";
 
 const Id = z.object({ id: z.string().uuid() });
@@ -169,9 +170,9 @@ export function adminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
     const od = await q1("SELECT COUNT(*) total, SUM(status='approved') approved, SUM(CASE WHEN status='approved' THEN total_cents ELSE 0 END) revenue FROM sandbox_orders WHERE $SCOPE");
     const cp = await q1("SELECT COUNT(*) total, SUM(state IN ('ACTIVE','SANDBOX_TESTING')) active, SUM(state='DRAWN') drawn FROM campaigns WHERE $SCOPE");
     const lk = await q1("SELECT COUNT(*) total FROM partner_customer_links WHERE $SCOPE");
-    const [[sec]] = (await db.query<any[]>("SELECT COUNT(*) c FROM security_events WHERE severity IN ('high','critical') AND created_at > NOW(3) - INTERVAL 7 DAY")) as any;
+    const [[sec]] = (await db.query<any[]>(`SELECT COUNT(*) c FROM security_events WHERE ${s.sql} AND severity IN ('high','critical') AND created_at > NOW(3) - INTERVAL 7 DAY`, s.params)) as any;
     const [series] = await db.query<any[]>(`SELECT DATE(issued_at) d, COUNT(*) c FROM tickets WHERE ${s.sql} AND issued_at > NOW(3) - INTERVAL 30 DAY GROUP BY DATE(issued_at) ORDER BY d`, s.params);
-    const [jobs] = await db.query<any[]>("SELECT status, COUNT(*) c FROM integration_jobs GROUP BY status");
+    const [jobs] = await db.query<any[]>(`SELECT status, COUNT(*) c FROM integration_jobs WHERE ${s.sql} GROUP BY status`, s.params); // por empresa (achado A5)
     return {
       sandbox: true,
       tenants: { total: n(ten.total), active: n(ten.active) },
@@ -223,7 +224,9 @@ export function adminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
     return { items: r };
   });
   app.get("/api/v1/audit/verify", async (req) => {
-    requirePerm(req, "audit.read");
+    const a = requirePerm(req, "audit.read");
+    // A cadeia é global: só quem enxerga todas as empresas verifica (achado A5).
+    if (a.tenantIds !== "ALL") throw new AppError(403, "forbidden", "Acesso negado.");
     return verifyAuditChain(db, cfg.auditChainKey);
   });
   app.get("/api/v1/security/events", async (req) => {
@@ -319,11 +322,11 @@ export function adminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
   app.get("/api/v1/exports/tickets.csv", async (req, reply) => {
     const a = requirePerm(req, "export.run");
     const q = z.object({ campaignId: z.string().uuid() }).parse(req.query);
-    const [c] = await db.query<any[]>("SELECT tenant_id FROM campaigns WHERE id=?", [q.campaignId]);
-    if (!c[0]) throw notFound("Campanha");
+    // Dono ou aderente; campanha de outra empresa = 404, sem registrar auditoria na empresa alheia (achado A4).
+    const camp = await loadCampaignFor(db, a, q.campaignId);
     const s = tenantScope(a, "t.tenant_id");
     const [r] = await db.query<any[]>(`SELECT t.lucky_number, t.status, t.source, t.issued_at, t.verification_code, tn.trade_name, p.public_alias FROM tickets t JOIN tenants tn ON tn.id=t.tenant_id JOIN participants p ON p.id=t.participant_id WHERE t.campaign_id=? AND ${s.sql} ORDER BY t.lucky_number`, [q.campaignId, ...s.params]);
-    await audit(db, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId: a.userId, actorKind: "user", action: "export.tickets", targetType: "campaign", targetId: q.campaignId, detail: { rows: r.length } });
+    await audit(db, cfg.auditChainKey, { tenantId: camp.tenant_id, actorId: a.userId, actorKind: "user", action: "export.tickets", targetType: "campaign", targetId: q.campaignId, detail: { rows: r.length } });
     const esc = (v: unknown) => { const s = String(v ?? ""); const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s; return `"${safe.replace(/"/g, '""')}"`; }; // anti CSV-injection
     const csv = ["numero,status,origem,emitido_em,verificacao,parceiro,participante", ...r.map((x) => [String(x.lucky_number).padStart(6, "0"), x.status, x.source, new Date(x.issued_at).toISOString(), x.verification_code, x.trade_name, x.public_alias].map(esc).join(","))].join("\n");
     reply.header("content-type", "text/csv; charset=utf-8").header("content-disposition", `attachment; filename="bilhetes-sandbox-${q.campaignId.slice(0, 8)}.csv"`);

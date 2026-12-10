@@ -26,6 +26,9 @@ export async function authenticatePartner(db: Pool, cfg: AppConfig, req: Fastify
     await db.query("INSERT INTO integration_events (tenant_id, direction, kind, outcome, http_status, detail) VALUES (?, 'inbound', 'payment_event', 'rejected', 401, ?)", [tenantId, JSON.stringify({ why })]);
     return new AppError(401, "invalid_signature", "Requisição não autenticada.");
   };
+  // A assinatura tem de cobrir o corpo exato: só JSON, e sem corpo bruto não há o que verificar (achado A7).
+  if (!/^application\/json\b/i.test(String(req.headers["content-type"] ?? ""))) throw new AppError(415, "unsupported_media_type", "Envie application/json.");
+  if (typeof req.rawBody !== "string" || !req.rawBody.length) throw await fail("body");
   if (!/^pk_sbx_[A-Za-z0-9_-]{16,64}$/.test(key) || !/^\d{9,11}$/.test(ts) || !/^[0-9a-f]{64}$/.test(sig)) throw await fail("headers");
   if (!partnerLimiter.take(sha256(key))) throw new AppError(429, "rate_limited", "Limite de requisições excedido.");
   const [r] = await db.query<any[]>("SELECT * FROM partner_api_keys WHERE key_hash = ? AND revoked_at IS NULL", [sha256(key)]);
@@ -34,7 +37,7 @@ export async function authenticatePartner(db: Pool, cfg: AppConfig, req: Fastify
   const scopes: string[] = typeof k.scopes === "string" ? JSON.parse(k.scopes) : k.scopes;
   if (!scopes.includes("payment_events:write")) throw await fail("scope", k.tenant_id);
   if (Math.abs(Math.floor(Date.now() / 1000) - Number(ts)) > SIGNATURE_TOLERANCE_S) throw await fail("timestamp", k.tenant_id);
-  const expected = hmac(decrypt(cfg.dataKey, k.hmac_secret_enc), `${ts}.${req.rawBody ?? ""}`);
+  const expected = hmac(decrypt(cfg.dataKey, k.hmac_secret_enc), `${ts}.${req.rawBody}`);
   if (!safeEqualHex(expected, sig)) throw await fail("signature", k.tenant_id);
   try {
     await db.query("INSERT INTO replay_guard (tenant_id, signature) VALUES (?, ?)", [k.tenant_id, sig]);
@@ -121,7 +124,18 @@ async function processInTx(tx: import("mysql2/promise").PoolConnection, cfg: App
     [tenantId, tenantId],
   );
 
-  if (!participantId) {
+  // Uma fatura gera bilhetes uma vez só, e nunca depois de estornada/cancelada (achado A10):
+  // outro invoice.paid já processado para a mesma fatura, ou estorno que chegou antes do pagamento.
+  const [prior] = await tx.query<any[]>(
+    `SELECT event_type FROM payment_events WHERE tenant_id = ? AND external_invoice_id = ? AND id <> ?
+        AND (event_type IN ('invoice.refunded','invoice.cancelled') OR (event_type = 'invoice.paid' AND processing = 'processed'
+             AND EXISTS (SELECT 1 FROM tickets tk WHERE tk.tenant_id = payment_events.tenant_id AND tk.source = 'partner_payment' AND tk.source_ref = payment_events.id))) LIMIT 1`,
+    [tenantId, ev.external_invoice_id, id],
+  );
+  if (prior.length) {
+    const why = prior[0].event_type === "invoice.paid" ? "fatura já gerou bilhetes em outro evento" : "fatura estornada ou cancelada antes do pagamento chegar";
+    for (const c of camps) summary.decisions.push({ campaignId: c.id, decision: "ineligible", reason: why });
+  } else if (!participantId) {
     for (const c of camps) summary.decisions.push({ campaignId: c.id, decision: "ineligible", reason: "cliente sem vínculo com participante" });
   } else if (camps.length) {
     // Histórico para bônus de sequência (meses anteriores pagos em dia, mesmo contrato)

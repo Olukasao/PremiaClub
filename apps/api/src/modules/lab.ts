@@ -9,7 +9,7 @@ import { audit } from "../lib/audit.js";
 import { decrypt, encrypt, hmac, sha256, token, uuid } from "../lib/crypto.js";
 import { withTx } from "../db/pool.js";
 import { addDays, localDate, virtualNow } from "../lib/time.js";
-import { requirePerm } from "./auth.js";
+import { csrfFor, requirePerm } from "./auth.js";
 import { createPartnerKey } from "./admin.js";
 import { enqueue } from "./jobs.js";
 import { MockSGPProvider, signPartnerRequest } from "./integrations/providers.js";
@@ -390,12 +390,13 @@ export function labRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
     const [vt] = await db.query<any[]>("SELECT id FROM tickets WHERE tenant_id=? LIMIT 1", [b.victimTenantId]);
     const [vk] = await db.query<any[]>("SELECT id FROM partner_api_keys WHERE tenant_id=? LIMIT 1", [b.victimTenantId]);
     const [vp] = await db.query<any[]>("SELECT participant_id FROM partner_customer_links WHERE tenant_id=? LIMIT 1", [b.victimTenantId]);
+    // CSRF válido da sessão temporária: PATCH/POST precisam chegar à checagem de AUTORIZAÇÃO, não parar no CSRF (achado A8).
     const call = async (method: "GET" | "POST" | "PATCH", url: string, payload?: unknown) => {
-      const r = await app.inject({ method, url, headers: { cookie: `pc_sid=${tok}`, "user-agent": ua, "x-csrf-token": "x", "content-type": "application/json" }, payload: payload ? JSON.stringify(payload) : undefined });
+      const r = await app.inject({ method, url, headers: { cookie: `pc_sid=${tok}`, "user-agent": ua, "x-csrf-token": csrfFor(cfg, sha256(tok)), "content-type": "application/json" }, payload: payload ? JSON.stringify(payload) : undefined });
       return { status: r.statusCode, body: r.body };
     };
-    const results: { probe: string; status: number; leaked: boolean }[] = [];
-    const probe = async (name: string, fn: () => Promise<{ status: number; body: string }>, leakCheck: (body: string, status: number) => boolean) => { const r = await fn(); results.push({ probe: name, status: r.status, leaked: leakCheck(r.body, r.status) }); };
+    const results: { probe: string; status: number; code: string | null; leaked: boolean }[] = [];
+    const probe = async (name: string, fn: () => Promise<{ status: number; body: string }>, leakCheck: (body: string, status: number) => boolean) => { const r = await fn(); let code: string | null = null; try { code = JSON.parse(r.body).error ?? null; } catch {} results.push({ probe: name, status: r.status, code, leaked: leakCheck(r.body, r.status) || code === "csrf" }); };
     const vcid = vc[0]?.id ?? "00000000-0000-4000-8000-000000000000";
     await probe("GET campanha da outra empresa (ID trocado)", () => call("GET", `/api/v1/campaigns/${vcid}`), (_b, s) => s === 200);
     await probe("PATCH campanha da outra empresa", () => call("PATCH", `/api/v1/campaigns/${vcid}`, { title: "invadido" }), (_b, s) => s === 200);

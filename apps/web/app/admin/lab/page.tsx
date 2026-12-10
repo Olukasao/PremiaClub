@@ -11,7 +11,7 @@ export default function Lab() {
   const act = useAction();
   const [tenantId, setTenant] = useState(""); const [scenario, setScenario] = useState("on_due");
   const [sim, setSim] = useState<any>(null); const [burst, setBurst] = useState<any>(null); const [attacks, setAttacks] = useState<any>(null); const [iso, setIso] = useState<any>(null);
-  const [burstN, setBurstN] = useState(1000); const [genN, setGenN] = useState(500); const [victim, setVictim] = useState(""); const [confirm, setConfirm] = useState("");
+  const [burstN, setBurstN] = useState(100); const [genN, setGenN] = useState(500); const [victim, setVictim] = useState(""); const [confirm, setConfirm] = useState("");
   const running = !!s?.progress.task || (s?.jobs.queued ?? 0) > 0;
   useEffect(() => { if (!running) return; const t = setInterval(reload, 2500); return () => clearInterval(t); }, [running, reload]);
   const tenants: any[] = s?.tenants ?? [];
@@ -55,7 +55,7 @@ export default function Lab() {
 
         <section className="panel panel-pad grid content-start gap-4">
           <h2 className="h3">Rajada concorrente</h2>
-          <p className="small">N pagamentos simultâneos, cada um enviado 3 vezes em paralelo e processado por várias tarefas ao mesmo tempo. O resultado esperado é nenhum bilhete duplicado.</p>
+          <p className="small">N pagamentos simultâneos, cada um enviado 3 vezes em paralelo e processado por várias tarefas ao mesmo tempo. O resultado esperado é nenhum bilhete duplicado. Acima de 100 pagamentos (300 requisições), o limite de taxa da API começa a responder 429: isso é a proteção funcionando, não falha do motor.</p>
           <div className="flex flex-wrap gap-2"><input aria-label="Quantidade de pagamentos" type="number" min={10} max={5000} className="input" style={{ width: 110, height: 34 }} value={burstN} onChange={(e) => setBurstN(+e.target.value)} /><button className="btn btn-volt btn-sm" disabled={act.busy || !tid} onClick={async () => setBurst(await act.run(() => api("/api/v1/lab/payments/burst", { body: { tenantId: tid, count: burstN, copies: 3, workers: 8 } })))}>{act.busy ? "Executando…" : "Disparar rajada"}</button></div>
           {burst && <div className={`gate ${burst.verdict.startsWith("APROVADO") ? "" : "gate-bad"}`} data-ok={burst.verdict.startsWith("APROVADO") || undefined}><strong>{burst.verdict}</strong><dl className="kv mt-2"><dt>Requisições</dt><dd>{num(burst.requests)} ({Object.entries(burst.httpStatuses).map(([k, v]) => `${k}: ${num(v as number)}`).join(", ")})</dd><dt>Eventos únicos</dt><dd>{num(burst.uniqueEvents)}</dd><dt>Bilhetes criados</dt><dd>{num(burst.ticketsCreated)}</dd><dt>Ingestão / processamento</dt><dd>{(burst.ingestMs / 1000).toFixed(1)} s / {(burst.processMs / 1000).toFixed(1)} s</dd><dt>Duplicados</dt><dd>{burst.duplicateNumbers} números · {burst.duplicateSourceKeys} origens</dd></dl></div>}
         </section>

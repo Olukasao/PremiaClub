@@ -1,5 +1,6 @@
 import type { Pool, PoolConnection } from "mysql2/promise";
 import { hmac } from "./crypto.js";
+import { withTx } from "../db/pool.js";
 
 export type AuditEntry = {
   tenantId?: string | null; actorId?: string | null; actorKind: "user" | "integration" | "system" | "worker";
@@ -19,7 +20,11 @@ function scrub(v: unknown, depth = 0): unknown {
  * Trava a linha-cabeça da cadeia (serializa auditorias; correto > rápido).
  * Deve rodar DENTRO da transação da ação auditada: se a ação falha, o log some junto.
  */
-export async function audit(tx: PoolConnection | Pool, key: string, e: AuditEntry) {
+export async function audit(db: PoolConnection | Pool, key: string, e: AuditEntry): Promise<void> {
+  // Recebeu o Pool (fora de transação)? Abre uma transação própria: com autocommit, o FOR UPDATE
+  // soltaria a trava no fim do SELECT e duas auditorias simultâneas bifurcariam a cadeia.
+  if ("getConnection" in db) return withTx(db as Pool, (tx) => audit(tx as PoolConnection, key, e));
+  const tx = db;
   const [h] = await tx.query<any[]>("SELECT last_hash FROM audit_chain_head WHERE id = 1 FOR UPDATE");
   const prev: string = h[0].last_hash;
   const createdAt = new Date().toISOString();

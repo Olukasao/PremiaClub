@@ -1,5 +1,5 @@
 // Revisão visual local: abre páginas em 127.0.0.1, captura screenshots, coleta erros de console e requests com falha.
-// uso: node tests/e2e/shoot.mjs <rota> [largura] [altura] [nome] [--full] [--wait=ms] [--no3d]
+// uso: node tests/e2e/shoot.mjs <rota> [largura] [altura] [nome] [--full] [--wait=ms] [--no3d | --3d (força 3D mesmo sem GPU)]
 import { chromium } from "playwright";
 import { readFileSync, mkdirSync, readdirSync } from "node:fs";
 const args = process.argv.slice(2);
@@ -19,7 +19,7 @@ page.on("console", (m) => { if (["error", "warning"].includes(m.type())) problem
 page.on("pageerror", (e) => problems.push(`[pageerror] ${e.message.slice(0, 240)}`));
 page.on("requestfailed", (r) => problems.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
 page.on("response", (r) => { if (r.status() >= 400) problems.push(`[http ${r.status()}] ${r.url()}`); });
-await page.goto("http://127.0.0.1:4600" + route + (args.includes("--no3d") ? (route.includes("?") ? "&" : "?") + "no3d" : ""), { waitUntil: "networkidle", timeout: 90000 });
+await page.goto("http://127.0.0.1:4600" + route + (args.includes("--no3d") || args.includes("--3d") ? (route.includes("?") ? "&" : "?") + (args.includes("--no3d") ? "no3d" : "force3d") : ""), { waitUntil: "networkidle", timeout: 90000 });
 await page.waitForTimeout(wait);
 const scrollTo = args.find((a) => a.startsWith("--scroll="));
 if (scrollTo) { await page.evaluate((y) => window.scrollTo(0, y), Number(scrollTo.split("=")[1])); await page.waitForTimeout(1200); }
