@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import Ticket3D from "@/components/Ticket3D";
+import HeroShowcase from "@/components/HeroShowcase";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { TicketCard } from "@/components/TicketCard";
 import { fmtDate, lucky } from "@/lib/api";
@@ -26,7 +26,7 @@ function Hero({ campaigns }: { campaigns: Campaign[] }) {
             <div><dt>Regulamento</dt><dd>Versionado, com histórico</dd></div>
           </dl>
         </div>
-        <div className="hero-visual"><Ticket3D number="047.829" scrollDriven /></div>
+        <div className="hero-visual"><HeroShowcase /></div>
       </div>
     </section>
   );

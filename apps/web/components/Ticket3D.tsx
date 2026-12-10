@@ -7,7 +7,7 @@ import type { TicketCanvasProps } from "./three/TicketScene";
 const TicketCanvas = dynamic(() => import("./three/TicketScene"), { ssr: false, loading: () => null });
 
 /** WebGL com GPU de verdade. Renderização por software (SwiftShader, llvmpipe) trava a página: nesse caso, bilhete estático. */
-function hasGpuWebGL() {
+export function hasGpuWebGL() {
   try {
     const c = document.createElement("canvas");
     const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;

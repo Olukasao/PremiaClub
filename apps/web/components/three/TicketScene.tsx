@@ -86,8 +86,8 @@ function faceCanvas(number: string, back = false) {
   return c;
 }
 
-function Ticket({ number, scroll, pointer, reduced, spin }: { number: string; scroll: React.RefObject<number>; pointer: React.RefObject<{ x: number; y: number }>; reduced: boolean; spin: number }) {
-  const group = useRef<THREE.Group>(null);
+/** Só a peça do bilhete (sem animação): usada aqui e na vitrine de prêmios. */
+export function TicketMesh({ number }: { number: string }) {
   const shape = useMemo(ticketShape, []);
   const geo = useMemo(() => {
     const g = new THREE.ExtrudeGeometry(shape, { depth: DEPTH, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.022, bevelSegments: 4, curveSegments: 28 });
@@ -106,7 +106,18 @@ function Ticket({ number, scroll, pointer, reduced, spin }: { number: string; sc
     return new THREE.MeshPhysicalMaterial({ map: t, bumpMap: t, bumpScale: 1.4, transparent: true, metalness: 0.85, roughness: 0.3, depthWrite: false });
   }, [number]);
   useEffect(() => () => { geo.dispose(); body.dispose(); rim.dispose(); (front.map as THREE.Texture)?.dispose(); front.dispose(); (back.map as THREE.Texture)?.dispose(); back.dispose(); brushed.dispose(); }, [geo, body, rim, front, back, brushed]);
+  const fz = DEPTH / 2 + 0.021;
+  return (
+    <>
+      <mesh geometry={geo} material={[body, rim]} castShadow />
+      <mesh position={[0, 0, fz + 0.001]} material={front}><planeGeometry args={[W, H]} /></mesh>
+      <mesh position={[0, 0, -fz - 0.001]} rotation={[0, Math.PI, 0]} material={back}><planeGeometry args={[W, H]} /></mesh>
+    </>
+  );
+}
 
+function Ticket({ number, scroll, pointer, reduced, spin }: { number: string; scroll: React.RefObject<number>; pointer: React.RefObject<{ x: number; y: number }>; reduced: boolean; spin: number }) {
+  const group = useRef<THREE.Group>(null);
   const target = useRef({ x: 0, y: 0 });
   useFrame((state, dt) => {
     const g = group.current; if (!g) return;
@@ -120,14 +131,7 @@ function Ticket({ number, scroll, pointer, reduced, spin }: { number: string; sc
     g.rotation.z = -0.08 + p * 0.12;
     g.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.06;
   });
-  const fz = DEPTH / 2 + 0.021;
-  return (
-    <group ref={group}>
-      <mesh geometry={geo} material={[body, rim]} castShadow />
-      <mesh position={[0, 0, fz + 0.001]} material={front}><planeGeometry args={[W, H]} /></mesh>
-      <mesh position={[0, 0, -fz - 0.001]} rotation={[0, Math.PI, 0]} material={back}><planeGeometry args={[W, H]} /></mesh>
-    </group>
-  );
+  return <group ref={group}><TicketMesh number={number} /></group>;
 }
 
 function Orbiters({ reduced, count }: { reduced: boolean; count: number }) {
