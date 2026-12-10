@@ -52,6 +52,7 @@ Só `GET`. Mostram campanhas nos estados `SCHEDULED`, `ACTIVE`, `PAUSED`, `CLOSE
 | `GET /public/campaigns/:id/regulations/:version` | Texto do regulamento e hash |
 | `GET /public/draws` | Calendário de apurações e sorteios realizados, com hash do snapshot e do relatório |
 | `GET /public/winners` | Ganhadores: número, apelido, cidade, prêmio, campanha, data (até 100) |
+| `GET /public/shop` | Loja de bilhetes (demonstração): campanhas `SANDBOX_EXPERIMENT` abertas, preço unitário do servidor e máximo por pedido |
 | `GET /public/stats` | Contagens gerais (campanhas abertas, apuradas, ganhadores, empresas) |
 | `GET /public/content/:slug` | Página do CMS só se publicada; senão `{ page: null }` e o site usa o texto padrão |
 

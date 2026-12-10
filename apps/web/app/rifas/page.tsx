@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CampaignTicket, SandboxNote } from "@/components/site/CampaignTicket";
 import { PublicPage } from "@/components/site/SiteChrome";
@@ -22,7 +23,7 @@ export default function Rifas() {
     <PublicPage title="Rifas e campanhas" intro="Cada campanha tem uma empresa responsável, um regulamento com versão registrada e uma data de apuração definida antes de começar.">
       <section className="page-section">
         <div className="wrap grid gap-8">
-          <SandboxNote><strong>Aqui nenhum número é vendido.</strong> Os números da sorte são distribuídos por regra da campanha, por exemplo pagar a fatura em dia. Este é um ambiente de demonstração: campanhas e prêmios são fictícios e não têm validade comercial.</SandboxNote>
+          <SandboxNote><strong>Nestas campanhas nenhum número é vendido.</strong> Os números da sorte são distribuídos por regra da campanha, por exemplo pagar a fatura em dia. A compra de números fica em <Link className="underline" href="/comprar">Comprar bilhetes</Link>, só como demonstração. Este é um ambiente de demonstração: campanhas e prêmios são fictícios e não têm validade comercial.</SandboxNote>
           <div className="filter-row" role="group" aria-label="Filtrar campanhas">
             {FILTERS.map((x) => <button key={x.id} type="button" aria-pressed={f === x.id} onClick={() => setF(x.id)}>{x.label}<span>{data ? count(x.states) : ""}</span></button>)}
           </div>

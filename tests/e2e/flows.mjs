@@ -1,6 +1,6 @@
 // Fluxos clicados de verdade (local, 127.0.0.1): checkout fictício na carteira e apresentação do Live.
-// uso: node tests/e2e/flows.mjs <checkout|live> [campaignId]
-// checkout exige o simulador como PARTICIPANTE; live exige a visão de Super Admin.
+// uso: node tests/e2e/flows.mjs <checkout|comprar|live> [campaignId]
+// checkout e comprar exigem o simulador como PARTICIPANTE; live exige a visão de Super Admin.
 import { chromium } from "playwright";
 import { readFileSync, mkdirSync, readdirSync } from "node:fs";
 const [flow = "checkout", arg] = process.argv.slice(2);
@@ -39,6 +39,27 @@ if (flow === "checkout") {
   await page.waitForTimeout(1500);
   ok(!(await page.getByText(/^Bilhetes emitidos/).isVisible()), "pagamento recusado não emitiu bilhete");
   await shot("checkout-declined");
+} else if (flow === "comprar") {
+  await page.goto("http://127.0.0.1:4600/comprar", { waitUntil: "networkidle", timeout: 90000 });
+  await page.getByRole("button", { name: /^10\s*números/ }).click();
+  if (await page.getByRole("link", { name: /Entrar para comprar|Escolher participante/ }).isVisible()) { await shot("comprar-sem-sessao"); console.log("FALHOU: sessão de teste vencida ou fora do simulador como participante"); process.exit(1); }
+  await shot("comprar-escolher");
+  await page.getByRole("button", { name: "Continuar para o pagamento" }).click();
+  const pagar = page.getByRole("button", { name: /^Pagar .* \(fictício\)$/ });
+  await pagar.waitFor();
+  await shot("comprar-pagar");
+  await pagar.click();
+  await page.getByText("Pagamento aprovado. Seus números:").waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1200);
+  const nums = await page.locator(".shop-numbers b").allTextContents();
+  ok(nums.length === 10, `10 números emitidos: ${nums.slice(0, 3).join(", ")}…`);
+  await shot("comprar-pronto");
+  await page.getByRole("button", { name: "Comprar mais" }).click();
+  await page.getByRole("button", { name: "Continuar para o pagamento" }).click();
+  await page.getByRole("button", { name: "Simular pagamento recusado" }).click();
+  await page.getByText(/Nenhum número foi emitido/).waitFor({ timeout: 15000 });
+  ok(true, "pagamento recusado não emite números");
+  await shot("comprar-recusado");
 } else {
   await page.goto(`http://127.0.0.1:4600/live/${arg}?no3d`, { waitUntil: "networkidle", timeout: 90000 });
   await page.getByRole("button", { name: "Iniciar", exact: true }).click({ timeout: 45000 }).catch(async (e) => { await shot("live-fail"); console.log(problems.join("\n")); throw e; });

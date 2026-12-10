@@ -8,7 +8,7 @@ No Brasil, distribuir prêmios por sorteio, vale-brinde ou concurso vinculado a 
 
 - toda campanha e todo bilhete carregam `is_sandbox = 1`, exibem "sem validade comercial" e não há apuração com validade;
 - a apuração usa um CSPRNG local, que é adequado para demonstração. Uma apuração real normalmente usa a modalidade exigida pela autorização (por exemplo, extração da Loteria Federal), que **não está implementada** (ver [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md));
-- o checkout é fictício e diz isso na própria tela: não é venda de bilhetes;
+- o checkout é fictício e diz isso na própria tela. A aba pública **Comprar bilhetes** (`/comprar`, pedida pelo dono em 10/12) usa esse mesmo checkout: só campanhas `SANDBOX_EXPERIMENT`, preço do servidor, `MockPaymentProvider`, e um aviso no topo de que vender números de sorteio exige autorização que o PremiaClub não tem. Na rede do escritório ela só mostra a oferta;
 - a página pública **Rifas** usa a palavra a pedido do dono, mas avisa no topo que nenhum número é vendido e que os números vêm da regra da campanha. Antes de qualquer operação real, o nome da seção e a modalidade precisam passar por revisão jurídica: rifa com venda de bilhetes, sem autorização, não é permitida.
 
 ### ComplianceGate

@@ -29,6 +29,19 @@ describe("vitrine pública", () => {
     expect(ids).not.toContain(testing);
   });
 
+  it("loja lista só campanha experimental aberta, com preço do servidor", async () => {
+    const r = await get("/api/v1/public/shop");
+    expect(r.statusCode).toBe(200);
+    const b = r.json();
+    const ids = b.items.map((c: any) => c.id);
+    expect(ids).toContain(testing);
+    expect(ids).not.toContain(live);
+    expect(ids).not.toContain(draft);
+    expect(b.fictitious).toBe(true);
+    expect(b.maxPerOrder).toBe(50);
+    expect(JSON.stringify(b)).not.toMatch(/tenant_id|participant|ticket_id/);
+  });
+
   it("rascunho responde 404 no detalhe e no regulamento", async () => {
     expect((await get(`/api/v1/public/campaigns/${draft}`)).statusCode).toBe(404);
     expect((await get(`/api/v1/public/campaigns/${draft}/regulations/1`)).statusCode).toBe(404);

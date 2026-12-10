@@ -8,6 +8,7 @@ import { useCanSignIn } from "@/lib/public";
 const NAV = [
   { href: "/", label: "Início" },
   { href: "/rifas", label: "Rifas" },
+  { href: "/comprar", label: "Comprar bilhetes" },
   { href: "/sorteios", label: "Sorteios" },
   { href: "/ganhadores", label: "Ganhadores" },
   { href: "/sobre", label: "Sobre" },
@@ -53,9 +54,9 @@ export function SiteFooter() {
     <footer className="footer">
       <div className="wrap footer-grid">
         <div><Logo /><p className="small mt-4 max-w-xs">Grandes possibilidades começam com uma oportunidade.</p></div>
-        <nav aria-label="Plataforma" className="footer-col"><span>Plataforma</span><Link href="/rifas">Rifas e campanhas</Link><Link href="/sorteios">Sorteios</Link><Link href="/ganhadores">Ganhadores</Link><Link href="/sobre">Sobre o PremiaClub</Link></nav>
+        <nav aria-label="Plataforma" className="footer-col"><span>Plataforma</span><Link href="/rifas">Rifas e campanhas</Link><Link href="/comprar">Comprar bilhetes</Link><Link href="/sorteios">Sorteios</Link><Link href="/ganhadores">Ganhadores</Link><Link href="/sobre">Sobre o PremiaClub</Link></nav>
         <nav aria-label="Documentos" className="footer-col"><span>Documentos</span><Link href="/documentos/regulamentos">Regulamentos</Link><Link href="/documentos/privacidade">Política de privacidade</Link><Link href="/documentos/termos">Termos de uso</Link></nav>
-        <div className="footer-col"><span>Ambiente</span><p className="small">Sandbox local em 127.0.0.1. Nenhum serviço público ativo, nenhum bilhete vendido, nenhum pagamento real.</p></div>
+        <div className="footer-col"><span>Ambiente</span><p className="small">Sandbox local em 127.0.0.1. Nenhum serviço público ativo. A venda de bilhetes é só demonstração, sem nenhum pagamento real.</p></div>
       </div>
     </footer>
   );
@@ -65,7 +66,7 @@ export function SiteFooter() {
 export function PublicPage({ title, intro, children }: { title: string; intro?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="sorte">
-      <SiteHeader />
+      <SiteHeader overlay />
       <main id="conteudo">
         <section className="page-hero">
           <div className="wrap">

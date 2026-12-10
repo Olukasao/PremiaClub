@@ -63,6 +63,16 @@ export function publicRoutes(app: FastifyInstance, db: Pool, _cfg: AppConfig) {
   });
 
   /** Sorteios: próximos (pela data de apuração) e realizados (com as provas de verificação). */
+  /**
+   * Loja de bilhetes (vitrine): campanhas experimentais que aceitam pedido FICTÍCIO e o preço unitário do servidor.
+   * Só leitura e só SANDBOX_EXPERIMENT (é o único tipo que o checkout aceita, ver orders.ts). Apurações descartáveis do Lab ficam de fora.
+   */
+  app.get("/api/v1/public/shop", async () => {
+    const [r] = await db.query<any[]>(`${CAMPAIGN_SELECT} WHERE c.kind = 'SANDBOX_EXPERIMENT' AND c.state IN ('ACTIVE','SANDBOX_TESTING') AND c.slug NOT LIKE 'demo-apuracao-%' ORDER BY c.draw_at`);
+    const [s] = await db.query<any[]>("SELECT value FROM system_settings WHERE setting_key='sandbox.unit_price_cents'");
+    return { items: r.map(campaignPublic), unitPriceCents: s[0] ? n(parse(s[0].value)) : null, maxPerOrder: 50, fictitious: true };
+  });
+
   app.get("/api/v1/public/draws", async () => {
     const [r] = await db.query<any[]>(
       `${CAMPAIGN_SELECT.replace("SELECT c.*,", "SELECT c.*, ds.canonical_sha256 snap_sha, ds.entries_count snap_entries, dr.executed_at, v.report, v.report_sha256,")}
