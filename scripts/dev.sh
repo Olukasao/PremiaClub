@@ -11,6 +11,12 @@ start() { local s=$1 pf="$L/$1.pid"; if [ -f "$pf" ] && kill -0 "$(cat "$pf")" 2
   setsid bash -c "$(svc_cmd "$s")" > "$L/$s.log" 2>&1 < /dev/null & echo $! > "$pf"; echo "$s iniciado (pid $(cat "$pf"))"; }
 stop() { local pf="$L/$1.pid"; [ -f "$pf" ] || { echo "$1 parado"; return; }; local p; p=$(cat "$pf"); kill -- -"$p" 2>/dev/null || kill "$p" 2>/dev/null; rm -f "$pf"; echo "$1 parado"; }
 status() { local pf="$L/$1.pid"; if [ -f "$pf" ] && kill -0 "$(cat "$pf")" 2>/dev/null; then echo "$1: no ar (pid $(cat "$pf"))"; else echo "$1: parado"; fi; }
+# Se o PremiaClub está no pm2, não sobe uma segunda cópia (mesmas portas e mesmo diretório do banco).
+if [[ "${1:-}" =~ ^(start|restart)$ ]] && pm2 pid premiaclub-api 2>/dev/null | grep -qv '^0*$'; then
+  echo "O PremiaClub está rodando no pm2. Use: pm2 restart premiaclub-api premiaclub-worker premiaclub-web"
+  echo "Para voltar ao modo desenvolvimento: pm2 stop premiaclub-web premiaclub-api premiaclub-worker premiaclub-db && $0 start"
+  exit 1
+fi
 targets="${2:-all}"; [ "$targets" = all ] && targets="api worker web"
 [ "${1:-}" = start ] && "$ROOT/scripts/db-start.sh" >/dev/null
 for t in $targets; do case "${1:-status}" in start) start "$t";; stop) stop "$t";; restart) stop "$t"; sleep 1; start "$t";; *) status "$t";; esac; done

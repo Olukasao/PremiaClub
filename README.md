@@ -30,6 +30,19 @@ npm run admin:create        # uma vez: Super Admin (senha inicial em .data/admin
 ./scripts/dev.sh stop       # parar (por PID; nunca por padrão de nome)
 ```
 
+### No pm2 (como está agora)
+
+O PremiaClub fica no pm2 em 4 processos: `premiaclub-db` (banco só por socket), `premiaclub-api`, `premiaclub-worker` e `premiaclub-web` (modo produção). Tudo continua escutando só em 127.0.0.1, e a lista foi salva com `pm2 save`, então volta sozinho depois de reiniciar a máquina.
+
+```bash
+pm2 start ecosystem.config.cjs && pm2 save     # primeira vez
+pm2 restart premiaclub-api premiaclub-worker   # depois de mudar a API
+npm run build:prod && pm2 restart premiaclub-web   # depois de mudar a web
+pm2 logs premiaclub-api                        # ver logs
+```
+
+Para desenvolver com recarga automática, pare os quatro (`pm2 stop premiaclub-web premiaclub-api premiaclub-worker premiaclub-db`) e use `./scripts/dev.sh start`. O dev.sh se recusa a subir enquanto o pm2 estiver com o PremiaClub no ar.
+
 O banco sobe com `npm run db:start` (o `setup.sh` já faz isso). Ele não abre porta TCP: só um socket Unix dentro de `.data/` (chmod 700).
 
 ### Entrar

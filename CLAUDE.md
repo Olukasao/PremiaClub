@@ -15,6 +15,10 @@ PremiaClub é um **sandbox privado e local**. Antes de qualquer mudança, leia [
 ## Comandos
 
 ```bash
+# Fica no pm2 (premiaclub-db, -api, -worker, -web), configurado em ecosystem.config.cjs:
+pm2 restart premiaclub-api premiaclub-worker   # depois de mexer na API
+npm run build:prod && pm2 restart premiaclub-web   # depois de mexer na web (modo produção)
+# Modo desenvolvimento (recarrega sozinho): pare os 4 no pm2 e use
 ./scripts/dev.sh start|stop|restart|status [api|worker|web]
 npm run test        # API (banco premiaclub_test)
 npm run typecheck
