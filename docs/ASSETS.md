@@ -16,6 +16,7 @@ O site centraliza e ajusta o tamanho sozinho. Se o arquivo não abrir, volta par
 | Item | Arquivo | Autor | Fonte | Licença | Observação |
 | --- | --- | --- | --- | --- | --- |
 | console | `ps5/scene.gltf` + `scene.bin` | rtql8d | https://sketchfab.com/3d-models/ps5-d788de3735964151a3e24fd59c0f1956 | CC BY 4.0 | Colocado pelo dono em 10/12. 12,5 mil triângulos, sem texturas nem extensões. Crédito exibido na vitrine |
+| phone | `apple_iphone_18_pro_max_burgundy_2026/scene.gltf` + `scene.bin` + `textures/` | extraakash | https://sketchfab.com/3d-models/apple-iphone-18-pro-max-burgundy-2026-604acc18b5d5455d820a16359b45b003 | Sketchfab Standard | Colocado pelo dono em 10/12. 65 mil triângulos, 10 texturas (0,3 MB), usa KHR_materials_clearcoat. A licença Standard não pede crédito e não permite redistribuir o arquivo solto; mostramos o crédito mesmo assim |
 
 - Use só modelos com licença que permita o uso (CC0, CC BY com crédito, ou comprada). Anote aqui autor e link.
 - Modelos de produtos reais (console, celular) reproduzem marcas e desenho de terceiros. No sandbox é demonstração; antes de uso público ou comercial, precisa de revisão jurídica (marca/desenho industrial) e, de preferência, modelos sem logotipo.

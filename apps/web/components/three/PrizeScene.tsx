@@ -235,7 +235,7 @@ function BillModel({ m, t }: { m: Mats; t: React.RefObject<number> }) {
  * Se houver um arquivo para o item, ele substitui a versão procedural.
  * O modelo é centralizado e escalado para caber no palco; se falhar ao carregar, fica a versão procedural.
  */
-const FIT: Record<string, number> = { ticket: 3.4, console: 2.6, phone: 2.1, mug: 1.25, router: 2.3, bill: 2.3 };
+const FIT: Record<string, number> = { ticket: 3.4, console: 2.6, phone: 1.65, mug: 1.25, router: 2.3, bill: 2.3 };
 function useGlb(url: string | undefined, fit: number) {
   const [obj, setObj] = useState<THREE.Object3D | null>(null);
   useEffect(() => {

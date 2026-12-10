@@ -1,9 +1,11 @@
 {
   "_leia": "Modelos .glb ou .gltf (sem Draco/Meshopt), na raiz ou numa subpasta (ex.: ps5/scene.gltf). Chaves: ticket, console, phone, mug, router, bill. Crédito exigido pela licença vai em credits (aparece no site) e em docs/ASSETS.md.",
   "files": {
-    "console": "ps5/scene.gltf"
+    "console": "ps5/scene.gltf",
+    "phone": "apple_iphone_18_pro_max_burgundy_2026/scene.gltf"
   },
   "credits": {
-    "console": "Modelo 3D “PS5” por rtql8d (Sketchfab), CC BY 4.0."
+    "console": "Modelo 3D “PS5” por rtql8d (Sketchfab), CC BY 4.0.",
+    "phone": "Modelo 3D “Apple iPhone 18 Pro Max Burgundy 2026” por extraakash (Sketchfab), licença Standard."
   }
 }
