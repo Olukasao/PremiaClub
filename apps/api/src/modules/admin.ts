@@ -100,6 +100,30 @@ export function adminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
     return { total: n(cnt.c), page: q.page, pageSize: 50, items: r };
   });
 
+  /* ------------------------------- Prêmios / Financeiro ------------------------------- */
+  app.get("/api/v1/prizes", async (req) => {
+    const a = requirePerm(req, "campaign.read");
+    const s = tenantScope(a, "c.tenant_id");
+    const [r] = await db.query<any[]>(`SELECT p.id, p.position, p.name, p.description, p.image, p.reference_value_cents, c.id campaign_id, c.title, c.state, c.draw_at, tn.trade_name,
+        (SELECT w.public_alias FROM winners w WHERE w.prize_id = p.id LIMIT 1) winner
+      FROM campaign_prizes p JOIN campaigns c ON c.id=p.campaign_id JOIN tenants tn ON tn.id=c.tenant_id WHERE ${s.sql} ORDER BY c.draw_at, p.position`, s.params);
+    return { items: r };
+  });
+  app.get("/api/v1/finance/events", async (req) => {
+    const a = requirePerm(req, "finance.read");
+    const q = z.object({ decision: z.enum(["eligible", "ineligible", "limit_reached", "duplicate", "campaign_closed"]).optional(), page: z.coerce.number().int().min(1).max(10000).default(1) }).parse(req.query);
+    const s = tenantScope(a, "e.tenant_id");
+    const params: unknown[] = [...s.params]; let where = s.sql;
+    if (q.decision) { where += " AND e.decision=?"; params.push(q.decision); }
+    const [r] = await db.query<any[]>(`SELECT e.id, e.decision, e.reason, e.tickets_granted, e.created_at, c.title, pe.external_invoice_id, pe.due_date, pe.paid_at, pe.amount_cents, pe.event_type, tn.trade_name
+      FROM eligibility_events e JOIN campaigns c ON c.id=e.campaign_id JOIN payment_events pe ON pe.id=e.payment_event_id JOIN tenants tn ON tn.id=e.tenant_id
+      WHERE ${where} ORDER BY e.id DESC LIMIT 50 OFFSET ?`, [...params, (q.page - 1) * 50]);
+    const [agg] = await db.query<any[]>(`SELECT e.decision, COUNT(*) c, SUM(e.tickets_granted) t FROM eligibility_events e WHERE ${s.sql} GROUP BY e.decision`, s.params);
+    const so = tenantScope(a, "o.tenant_id");
+    const [orders] = await db.query<any[]>(`SELECT o.status, COUNT(*) c, SUM(o.total_cents) total FROM sandbox_orders o WHERE ${so.sql} GROUP BY o.status`, so.params);
+    return { items: r, decisions: agg.map((x) => ({ decision: x.decision, count: n(x.c), tickets: n(x.t) })), orders: orders.map((x) => ({ status: x.status, count: n(x.c), totalCents: n(x.total) })), page: q.page };
+  });
+
   /* ------------------------------- Apuração ------------------------------- */
   app.post("/api/v1/campaigns/:id/snapshot", async (req) => {
     const a = requirePerm(req, "draw.execute");

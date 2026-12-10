@@ -225,6 +225,22 @@ export function campaignRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
     return { ok: true };
   });
 
+  /** Empresas aderentes (campanha coletiva). Só o dono da campanha (ou Super Admin) adiciona. */
+  app.post("/api/v1/campaigns/:id/partners", async (req) => {
+    const a = requirePerm(req, "campaign.draft");
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const c = await loadCampaignFor(db, a, id);
+    assertTenant(a, c.tenant_id);
+    if (!EDITABLE_STATES.includes(c.state)) throw new AppError(409, "not_editable", "Aderentes só mudam em rascunho/teste.");
+    const b = z.object({ tenantId: z.string().uuid(), canViewParticipants: z.boolean().default(false) }).strict().parse(req.body);
+    if (a.tenantIds !== "ALL") throw new AppError(403, "forbidden", "Somente o Super Admin associa outras empresas nesta versão.");
+    const [t] = await db.query<any[]>("SELECT id FROM tenants WHERE id=?", [b.tenantId]);
+    if (!t[0]) throw notFound("Empresa");
+    await db.query("INSERT INTO campaign_partners (campaign_id, tenant_id, role, can_issue, can_view_participants) VALUES (?,?, 'participant', 1, ?) ON DUPLICATE KEY UPDATE can_view_participants=VALUES(can_view_participants)", [id, b.tenantId, b.canViewParticipants ? 1 : 0]);
+    await audit(db, cfg.auditChainKey, { tenantId: c.tenant_id, actorId: a.userId, actorKind: "user", action: "campaign.partner_added", targetType: "campaign", targetId: id, detail: { partner: b.tenantId } });
+    return { ok: true };
+  });
+
   app.post("/api/v1/campaigns/:id/regulations", async (req) => {
     const a = requirePerm(req, "campaign.draft");
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
