@@ -5,6 +5,18 @@ import { SandboxNote } from "@/components/site/CampaignTicket";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { brl, fmtDate, lucky, num } from "@/lib/api";
 import { KIND, STATE, pub, useCanSignIn, usePublic, type PublicCampaign, type PublicDraw } from "@/lib/public";
+import { chance } from "@/components/site/Extras";
+
+/** Como se ganham números, por tipo de campanha (o detalhe fica no regulamento completo). */
+const HOW_NUMBERS: Record<string, string> = {
+  LOYALTY: "Cada fatura ou mensalidade paga inteira até o vencimento gera um número, sozinho.",
+  FREE_PROMO: "Participação gratuita: os números saem pela regra da campanha, sem compra.",
+  PARTNER_EXCLUSIVE: "Só para clientes da empresa parceira: cada compra identificada gera um número.",
+  COLLECTIVE: "Clientes de todas as empresas participantes ganham números pela regra de cada uma.",
+  INSTITUTIONAL: "Os números saem pela regra da campanha descrita no regulamento.",
+  SEASONAL: "Campanha de época: pagamentos em dia no período geram números.",
+  SANDBOX_EXPERIMENT: "Campanha de teste: os números saem pela compra de demonstração.",
+};
 
 type Detail = {
   campaign: PublicCampaign;
@@ -58,15 +70,28 @@ export default function CampaignPublic({ params }: { params: Promise<{ id: strin
                 </div>
               </div>
             </div>
+            <section className="rules-short mt-12" aria-labelledby="rs-h">
+              <h2 id="rs-h" className="h3">Regulamento resumido</h2>
+              <dl className="rules-short-list mt-5">
+                <div><dt>Quem participa</dt><dd>{c.kind === "PARTNER_EXCLUSIVE" ? "Clientes" : "Clientes em dia"} de {data.partners.map((p) => p.name).join(", ") || c.partner}.</dd></div>
+                <div><dt>Como ganhar números</dt><dd>{HOW_NUMBERS[c.kind] ?? HOW_NUMBERS.INSTITUTIONAL}</dd></div>
+                <div><dt>Período</dt><dd>De {fmtDate(c.startsAt)} a {fmtDate(c.endsAt)}, no horário de Brasília.</dd></div>
+                <div><dt>Sorteio</dt><dd>{fmtDate(c.drawAt, true)}, sobre a lista de números travada no fim do período.{!data.draw && chance(c.ticketsIssued) ? ` Hoje, a chance com 1 número é de ${chance(c.ticketsIssued)}.` : ""} {!data.draw && <Link className="underline" href={`/ao-vivo/${c.id}`}>Assistir ao vivo</Link>}</dd></div>
+                <div><dt>Prêmios</dt><dd>{data.prizes.length} {data.prizes.length === 1 ? "prêmio" : "prêmios"}; cada número pode ganhar uma vez só. A empresa responsável entra em contato com quem ganhar.</dd></div>
+                <div><dt>Privacidade</dt><dd>O resultado mostra só primeiro nome, inicial do sobrenome e cidade.</dd></div>
+              </dl>
+              <p className="small mt-4">Este resumo não substitui o regulamento completo{latest ? ` (versão ${latest.version})` : ""}, que vale em caso de dúvida.</p>
+            </section>
             {data.draw && (
               <section className="panel panel-pad mt-12" aria-labelledby="res-h">
                 <h2 id="res-h" className="h3">Resultado da apuração, {fmtDate(data.draw.executedAt, true)}</h2>
                 <ol className="result-list mt-4">{data.draw.results.map((w) => <li key={w.position}><span className="tabular result-num">{lucky(w.luckyNumber)}</span><span>{w.winnerAlias}{w.city ? `, ${w.city}` : ""}</span><span className="small">{w.prize || `${w.position}º prêmio`}</span></li>)}</ol>
                 <dl className="draw-proof"><dt>Bilhetes no snapshot</dt><dd>{num(data.draw.snapshot.entries)}</dd><dt>Hash do snapshot</dt><dd>{data.draw.snapshot.sha256}</dd><dt>Hash do relatório</dt><dd>{data.draw.reportSha256}</dd><dt>Método</dt><dd>{data.draw.algorithmDescription || data.draw.algorithm}</dd></dl>
+                <Link href={`/transparencia?campanha=${c.id}`} className="btn btn-ghost btn-sm mt-5">Refazer a conta deste sorteio</Link>
               </section>
             )}
             {reg && <section className="panel panel-pad mt-12" aria-label="Regulamento"><div className="flex flex-wrap justify-between gap-3"><h2 className="h3">Regulamento, versão {reg.version}</h2><span className="small font-mono break-all">SHA-256 {reg.sha256}</span></div><div className="body mt-5 whitespace-pre-wrap" style={{ maxWidth: "72ch" }}>{reg.body}</div></section>}
-            <div className="mt-12"><SandboxNote>Campanha de demonstração, sem validade comercial. Nenhum número é vendido: eles são distribuídos pela regra da campanha.</SandboxNote></div>
+            <div className="mt-12"><SandboxNote>Campanha de demonstração, sem validade comercial. Nesta campanha nenhum número é vendido: eles são distribuídos pela regra da campanha.</SandboxNote></div>
           </>
         )}
       </main>

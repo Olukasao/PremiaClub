@@ -31,6 +31,8 @@ export const PERMISSIONS = {
   "integration.manage": ["SUPER_ADMIN", "PARTNER_ADMIN"],
   "lab.use": ["SUPER_ADMIN"],
   "export.run": ["SUPER_ADMIN", "PARTNER_ADMIN", "AUDITOR"],
+  "winner.story": ["SUPER_ADMIN"],
+  "referral.manage": ["SUPER_ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Permission = keyof typeof PERMISSIONS;
 

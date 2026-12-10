@@ -451,3 +451,41 @@ export default function PrizeScene({ index, models }: { index: number; models: R
     </div>
   );
 }
+
+/* ---------------- vitrine de um prêmio só (página Prêmios) ----------------
+ * Gira devagar sozinho; arrastar com o mouse ou o dedo gira na mão; setas do teclado também.
+ */
+function Turntable({ k, url, spin, reduced }: { k: string; url?: string; spin: React.RefObject<{ target: number; dragging: boolean }>; reduced: boolean }) {
+  const m = useMats();
+  const g = useRef<THREE.Group>(null);
+  const local = useRef(2);
+  useFrame((s, dt) => {
+    const sp = spin.current; if (!g.current || !sp) return;
+    if (!sp.dragging && !reduced) sp.target += dt * 0.35;
+    g.current.rotation.y += (sp.target - g.current.rotation.y) * Math.min(1, dt * 6);
+    g.current.position.y = reduced ? 0 : Math.sin(s.clock.elapsedTime * 0.9) * 0.05;
+  });
+  return <group ref={g} scale={(BASE[k] ?? 1) * 1.05}><Item k={k} m={m} local={local} url={url} /></group>;
+}
+
+export function PrizeViewer({ itemKey, url, label }: { itemKey: string; url?: string; label: string }) {
+  const spin = useRef({ target: 0, dragging: false });
+  const last = useRef<number | null>(null);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => { setReduced(matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
+  return (
+    <div
+      className="prize-viewer" role="img" aria-label={`${label} em 3D. Arraste ou use as setas para girar.`} tabIndex={0}
+      onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); spin.current.dragging = true; last.current = e.clientX; }}
+      onPointerMove={(e) => { if (last.current == null) return; spin.current.target += (e.clientX - last.current) * 0.012; last.current = e.clientX; }}
+      onPointerUp={() => { spin.current.dragging = false; last.current = null; }}
+      onPointerCancel={() => { spin.current.dragging = false; last.current = null; }}
+      onKeyDown={(e) => { if (e.key === "ArrowLeft") spin.current.target -= 0.4; if (e.key === "ArrowRight") spin.current.target += 0.4; }}
+    >
+      <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0.3, 5.2], fov: 34 }} gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace, toneMappingExposure: 0.9 }}>
+        <Lights />
+        <Turntable k={itemKey} url={url} spin={spin} reduced={reduced} />
+      </Canvas>
+    </div>
+  );
+}

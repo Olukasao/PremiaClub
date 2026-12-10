@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import HeroShowcase from "@/components/HeroShowcase";
 import HowStory from "@/components/landing/HowStory";
+import { CheckForm, NextDrawCard } from "@/components/site/Extras";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { TicketCard } from "@/components/TicketCard";
 import { fmtDate, lucky } from "@/lib/api";
@@ -16,7 +17,7 @@ function Hero({ campaigns }: { campaigns: Campaign[] }) {
         <div className="hero-copy">
           <p className="small hero-kicker hero-in" style={{ "--i": 0 } as React.CSSProperties}>Ambiente privado de demonstração</p>
           <h1 id="hero-title" className="display hero-in" style={{ "--i": 1 } as React.CSSProperties}>Pagou em dia, ganhou número da sorte.</h1>
-          <p className="lede mt-6 hero-in" style={{ "--i": 2 } as React.CSSProperties}>Cada fatura paga até o vencimento vira um número para concorrer a PlayStation 5, iPhone, internet de 800 Mega e até mensalidade paga. As regras são públicas e o resultado fica registrado para qualquer pessoa conferir.</p>
+          <p className="lede mt-6 hero-in" style={{ "--i": 2 } as React.CSSProperties}>Cada fatura paga até o vencimento vira um número da sorte para os sorteios das campanhas abertas. Os prêmios mudam a cada campanha: pode ser um celular, um videogame, mais velocidade de internet ou uma mensalidade paga. As regras são públicas e o resultado fica registrado para qualquer pessoa conferir.</p>
           <div className="mt-9 flex flex-wrap gap-3 hero-in" style={{ "--i": 3 } as React.CSSProperties}>
             <a href="#campanhas" className="btn btn-gold">Ver os prêmios</a>
             <a href="#como-funciona" className="btn btn-ghost">Como funciona</a>
@@ -144,7 +145,7 @@ function Transparency() {
   return (
     <section id="transparencia" className="section" aria-labelledby="transp-title">
       <div className="wrap split split-top">
-        <h2 id="transp-title" className="h2">O que você pode verificar.</h2>
+        <div><h2 id="transp-title" className="h2">O que você pode verificar.</h2><Link href="/transparencia" className="btn btn-ghost btn-sm mt-8">Refazer a conta de um sorteio</Link></div>
         <dl className="transp">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
     </section>
@@ -186,6 +187,7 @@ function B2B() {
         <div>
           <h2 id="b2b-title" className="h2">Seja uma empresa parceira.</h2>
           <ul className="b2b-list mt-7">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+          <Link href="/empresas" className="btn btn-ghost btn-sm mt-8">Como funciona para empresas</Link>
         </div>
         <form className="panel panel-pad grid gap-4" onSubmit={(e) => { e.preventDefault(); setSent(true); }} aria-describedby="b2b-note">
           <div className="field"><label htmlFor="b-name">Nome da empresa</label><input id="b-name" className="input" required maxLength={120} /></div>
@@ -201,7 +203,7 @@ function B2B() {
 
 function Faq() {
   const qs = [
-    ["Isso é uma rifa?", "Não. Esta versão é um ambiente privado de demonstração, sem venda de bilhetes, sem pagamentos reais e sem validade comercial. Campanhas reais exigirão modalidade autorizada e revisão jurídica."],
+    ["Isso é uma rifa?", "Os números vêm da regra da campanha, como pagar a fatura em dia. A compra de bilhetes existe só como demonstração, com pagamento fictício: vender números de sorteio exige autorização do governo. Campanhas reais exigirão modalidade autorizada e revisão jurídica."],
     ["Como recebo um número da sorte?", "Cumprindo a regra da campanha. No exemplo da Acessanet, cada fatura paga integralmente até o vencimento gera um número."],
     ["Pagar no dia do vencimento conta?", "Sim, na regra padrão. A data é considerada no horário de Brasília, então um pagamento às 23h30 do vencimento ainda conta."],
     ["E se o pagamento for estornado?", "O bilhete daquela fatura é cancelado, desde que a campanha ainda não tenha congelado os bilhetes para a apuração."],
@@ -212,7 +214,7 @@ function Faq() {
     <section className="section section-alt" aria-labelledby="faq-title">
       <div className="wrap split split-top">
         <h2 id="faq-title" className="h2">Perguntas frequentes</h2>
-        <div className="faq">{qs.map(([q, a]) => <details key={q}><summary>{q}</summary><p className="body">{a}</p></details>)}</div>
+        <div><div className="faq">{qs.map(([q, a]) => <details key={q}><summary>{q}</summary><p className="body">{a}</p></details>)}</div><Link href="/perguntas-frequentes" className="btn btn-ghost btn-sm mt-8">Ver todas as perguntas</Link></div>
       </div>
     </section>
   );
@@ -230,6 +232,12 @@ export default function Landing() {
       <SiteHeader overlay />
       <main id="conteudo">
         <Hero campaigns={campaigns} />
+        <section className="section home-live" aria-label="Próximo sorteio e conferência de número">
+          <div className="wrap home-live-grid">
+            <NextDrawCard />
+            <div className="home-check"><CheckForm /><p className="small mt-6">Quer refazer a conta de um sorteio? <Link className="underline" href="/transparencia">Veja como o sorteio é feito</Link>.</p></div>
+          </div>
+        </section>
         <Campaigns items={campaigns} />
         <HowStory />
         <WalletDemo />

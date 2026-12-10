@@ -10,7 +10,7 @@ import { NextResponse, type NextRequest } from "next/server";
  *    parceiro, Live e qualquer escrita não existem nesse processo, seja qual for o Host. Nada de internet, túnel ou domínio.
  */
 const PRIVATE = ["/admin", "/carteira", "/parceiro", "/live", "/central-preview"];
-const LAN_PAGES = ["/", "/rifas", "/comprar", "/sorteios", "/ganhadores", "/sobre", "/campanhas", "/documentos"];
+const LAN_PAGES = ["/", "/rifas", "/comprar", "/conferir", "/ao-vivo", "/transparencia", "/perguntas-frequentes", "/premios", "/empresas", "/indique", "/sorteios", "/ganhadores", "/sobre", "/campanhas", "/documentos"];
 const LOOPBACK = ["127.0.0.1", "localhost"];
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);

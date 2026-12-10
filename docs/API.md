@@ -53,6 +53,10 @@ Só `GET`. Mostram campanhas nos estados `SCHEDULED`, `ACTIVE`, `PAUSED`, `CLOSE
 | `GET /public/draws` | Calendário de apurações e sorteios realizados, com hash do snapshot e do relatório |
 | `GET /public/winners` | Ganhadores: número, apelido, cidade, prêmio, campanha, data (até 100) |
 | `GET /public/shop` | Loja de bilhetes (demonstração): campanhas `SANDBOX_EXPERIMENT` abertas, preço unitário do servidor e máximo por pedido |
+| `GET /public/tickets/check?code=` | Confira seu número: pelo código de verificação (12 caracteres). Sem login; nunca devolve dados do participante. Limite próprio: 30 seguidas, depois 1 a cada 2 s |
+| `GET /public/draws/:campaignId/proof` | Prova do sorteio: lista travada (só os números, na ordem) e os bytes de cada prêmio, para o navegador refazer a conta |
+| `GET /public/winner-stories` | Depoimentos e fotos de entrega autorizados (por campanha e posição) |
+| `GET /public/winner-photos/:token` | Foto da entrega (JPEG/PNG/WebP conferido pelos primeiros bytes) |
 | `GET /public/stats` | Contagens gerais (campanhas abertas, apuradas, ganhadores, empresas) |
 | `GET /public/content/:slug` | Página do CMS só se publicada; senão `{ page: null }` e o site usa o texto padrão |
 
@@ -151,3 +155,15 @@ Respostas:
 | 429 | Limite de taxa |
 
 `eventType` aceita `invoice.paid`, `invoice.refunded`, `invoice.cancelled` e `invoice.renegotiated`.
+
+
+## Ganhadores e indicações (painel e carteira)
+
+| Rota | Quem | O que faz |
+|---|---|---|
+| `GET /winners` | `winner.story` (Super Admin) | Ganhadores com o registro de entrega |
+| `PUT /winners/:id/story` | `winner.story` | Salva depoimento, dia e foto (até 2 MB). Exige `consent: true` e como a autorização foi dada |
+| `DELETE /winners/:id/story` | `winner.story` | Tira o registro do site |
+| `GET /me/referral` | participante | Código de indicação (criado na primeira vez) e o andamento das indicações |
+| `GET /referrals`, `POST /referrals` | `referral.manage` (Super Admin) | Lista e registra indicação: código + contrato novo + campanha aberta. Um contrato vale uma vez; não vale contrato de quem indicou |
+| `POST /referrals/:id/decide` | `referral.manage` | `confirm` emite 1 número pelo motor de emissão (até 5 por pessoa por campanha); `reject` recusa |

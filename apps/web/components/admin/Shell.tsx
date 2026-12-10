@@ -8,7 +8,7 @@ import { api, setCsrf } from "@/lib/api";
 type Me = { authenticated: boolean; mfaVerified: boolean; csrfToken: string; user: { name: string; realRole: string }; view: { role: string; tenantIds: "ALL" | string[]; participantId: string | null; simulated: boolean } };
 
 const NAV: { group: string; items: [string, string][] }[] = [
-  { group: "Plataforma", items: [["/admin", "Visão geral"], ["/admin/empresas", "Empresas parceiras"], ["/admin/campanhas", "Campanhas"], ["/admin/participantes", "Participantes"], ["/admin/bilhetes", "Bilhetes"], ["/admin/premios", "Prêmios"], ["/admin/apuracoes", "Apurações"]] },
+  { group: "Plataforma", items: [["/admin", "Visão geral"], ["/admin/empresas", "Empresas parceiras"], ["/admin/campanhas", "Campanhas"], ["/admin/participantes", "Participantes"], ["/admin/bilhetes", "Bilhetes"], ["/admin/premios", "Prêmios"], ["/admin/apuracoes", "Apurações"], ["/admin/ganhadores", "Ganhadores e entregas"], ["/admin/indicacoes", "Indicações"]] },
   { group: "Operação", items: [["/admin/financeiro", "Financeiro Sandbox"], ["/admin/integracoes", "Integrações"], ["/admin/webhooks", "Webhooks"], ["/admin/notificacoes", "Notificações"], ["/admin/conteudo", "Conteúdo"]] },
   { group: "Governança", items: [["/admin/seguranca", "Segurança"], ["/admin/auditoria", "Auditoria"], ["/admin/configuracoes", "Configurações"]] },
   { group: "Laboratório", items: [["/admin/lab", "Sandbox Lab"]] },

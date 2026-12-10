@@ -71,7 +71,7 @@ export default function HeroShowcase() {
           </div>
         </div>
       )}
-      {mode === "3d" && <p className="showcase-disclaimer">Prêmios ilustrativos do ambiente de demonstração.{credits[item.key] ? ` ${credits[item.key]}` : ""}</p>}
+      {mode === "3d" && <p className="showcase-disclaimer">Exemplos de prêmios. Os de cada campanha estão no regulamento dela.{credits[item.key] ? ` ${credits[item.key]}` : ""}</p>}
     </div>
   );
 }

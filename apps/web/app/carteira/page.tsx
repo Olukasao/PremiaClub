@@ -11,7 +11,28 @@ const OrderStatus = ({ s }: { s: string }) => <span className="status" data-tone
 
 const view = (t: any) => ({ id: t.id, luckyNumber: t.lucky_number, campaign: t.campaign_title, partner: t.partner, origin: t.source, status: t.status, issuedAt: t.issued_at, verificationCode: t.verification_code, theme: t.visual_theme });
 
-type Tab = "carteira" | "campanhas" | "historico" | "avisos" | "checkout";
+type Tab = "carteira" | "campanhas" | "historico" | "avisos" | "checkout" | "indique";
+
+/** Indique um amigo: código do participante e o andamento das indicações. */
+function Indique() {
+  const r = useLoad<{ code: string; limitPerCampaign: number; items: { status: string; createdAt: string; campaign: string; luckyNumber: number | null }[] }>("/api/v1/me/referral");
+  const [copied, setCopied] = useState(false);
+  if (!r.data) return <div className="skeleton" style={{ height: 160 }} />;
+  const ST: Record<string, [string, string]> = { pending: ["Aguardando confirmação", "warn"], confirmed: ["Confirmada", "ok"], rejected: ["Não confirmada", "bad"] };
+  return (
+    <div className="grid gap-6">
+      <section className="panel panel-pad grid gap-3">
+        <p className="small">Seu código de indicação</p>
+        <div className="flex flex-wrap items-center gap-4"><b className="tabular" style={{ fontSize: "2rem", letterSpacing: ".12em", color: "var(--gold)" }}>{r.data.code}</b>
+          <button className="btn btn-ghost btn-sm" onClick={async () => { try { await navigator.clipboard.writeText(r.data!.code); setCopied(true); } catch { setCopied(false); } }}>{copied ? "Copiado" : "Copiar código"}</button></div>
+        <p className="small">Quando um amigo vira cliente usando este código, você ganha 1 número extra na campanha aberta. Até {r.data.limitPerCampaign} indicações premiadas por campanha. <Link className="underline" href="/indique">Regras</Link></p>
+      </section>
+      <section className="panel"><div className="panel-title">Suas indicações</div>
+        {r.data.items.length ? <div className="table-wrap"><table className="table"><tbody>{r.data.items.map((x, i) => <tr key={i}><td className="small">{fmtDate(x.createdAt, true)}</td><td>{x.campaign}</td><td><span className="status" data-tone={ST[x.status]?.[1]}>{ST[x.status]?.[0] ?? x.status}</span></td><td className="tabular font-semibold" style={{ color: "var(--gold)" }}>{x.luckyNumber != null ? lucky(x.luckyNumber) : ""}</td></tr>)}</tbody></table></div> : <p className="small panel-pad">Nenhuma indicação ainda.</p>}
+      </section>
+    </div>
+  );
+}
 
 function NeedsParticipant() {
   return (
@@ -61,6 +82,7 @@ function Checkout({ campaigns, onDone }: { campaigns: any[]; onDone: () => void 
 
 export default function Carteira() {
   const [tab, setTab] = useState<Tab>("carteira");
+  useEffect(() => { if (new URLSearchParams(location.search).get("aba") === "indique") setTab("indique"); }, []);
   const [state, setState] = useState<"loading" | "ok" | "no-participant">("loading");
   const [ov, setOv] = useState<any>(null); const [tickets, setTickets] = useState<any[]>([]);
   const [detail, setDetail] = useState<any>(null);
@@ -71,7 +93,7 @@ export default function Carteira() {
   useEffect(() => { load(); }, []);
   if (state === "no-participant") return <NeedsParticipant />;
   if (!ov) return <main className="wrap py-24"><div className="skeleton" style={{ height: 36, width: 300 }} /></main>;
-  const tabs: [Tab, string][] = [["carteira", "Carteira"], ["campanhas", "Campanhas"], ["historico", "Histórico"], ["avisos", `Avisos (${ov.notifications.length})`], ["checkout", "Lab de bilhetes"]];
+  const tabs: [Tab, string][] = [["carteira", "Carteira"], ["campanhas", "Campanhas"], ["historico", "Histórico"], ["avisos", `Avisos (${ov.notifications.length})`], ["indique", "Indique um amigo"], ["checkout", "Lab de bilhetes"]];
   return (
     <>
       <header className="site-header is-scrolled"><div className="wrap flex h-16 items-center justify-between"><Logo /><div className="flex items-center gap-3"><span className="small hidden sm:inline">Participante sintético</span><Link href="/admin/configuracoes" className="btn btn-ghost btn-sm">Sair da simulação</Link></div></div></header>
@@ -92,6 +114,7 @@ export default function Carteira() {
           {tab === "historico" && <div className="panel"><div className="table-wrap"><table className="table"><thead><tr><th>Número</th><th>Campanha</th><th>Origem</th><th>Emitido</th><th>Status</th></tr></thead><tbody>{tickets.map((t) => <tr key={t.id}><td className="tabular font-semibold" style={{ color: "var(--gold)" }}>{lucky(t.lucky_number)}</td><td>{t.campaign_title}</td><td>{originLabel(t.source)}</td><td>{fmtDate(t.issued_at, true)}</td><td><span className="status" data-tone={t.status === "valid" ? "ok" : "bad"}>{t.status === "valid" ? "Válido" : "Cancelado"}</span></td></tr>)}</tbody></table></div></div>}
           {tab === "avisos" && (ov.notifications.length ? <ul className="grid gap-3">{ov.notifications.map((n: any) => <li key={n.id} className="panel panel-pad"><div className="flex justify-between gap-4"><strong>{n.title}</strong><span className="small">{fmtDate(n.created_at, true)}</span></div><p className="body mt-1">{n.body}</p></li>)}</ul> : <Empty title="Sem avisos" />)}
           {tab === "checkout" && <Checkout campaigns={ov.campaigns} onDone={load} />}
+          {tab === "indique" && <Indique />}
         </div>
         {detail && (
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="dt" onClick={(e) => e.target === e.currentTarget && setDetail(null)} onKeyDown={(e) => e.key === "Escape" && setDetail(null)}>

@@ -53,3 +53,9 @@ A validação do sandbox libera SCHEDULED/ACTIVE **dentro do sandbox**. `product
 - Política de privacidade e termos revisados por advogado. Os textos de `/documentos/*` são rascunhos do sandbox.
 - Registro das operações de tratamento, encarregado (DPO) nomeado e plano de resposta a incidentes.
 - Prazo de retenção e descarte de bilhetes, eventos e auditoria.
+
+## Ganhadores, indicação e textos de prêmio (10/12)
+
+- Depoimento e foto de entrega só existem com autorização registrada (`winner_stories.consent_at` e `consent_note`); sem isso o painel não salva. O site mostra apenas apelido e cidade, como antes.
+- "Indique um amigo" dá número extra por contrato novo confirmado. Fora do sandbox, a indicação também precisa estar prevista no regulamento de cada campanha.
+- Os prêmios da home e da página Prêmios são exemplos: o texto diz que cada campanha tem os próprios prêmios no regulamento.

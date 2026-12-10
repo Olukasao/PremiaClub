@@ -14,6 +14,7 @@ import { orderRoutes } from "./modules/orders.js";
 import { labRoutes } from "./modules/lab.js";
 import { paymentEventRoutes } from "./modules/integrations/payment-events.js";
 import { publicRoutes } from "./modules/public.js";
+import { extraRoutes } from "./modules/extras.js";
 import { fileURLToPath } from "node:url";
 
 declare module "fastify" { interface FastifyContextConfig { rate?: string; csrfExempt?: boolean } }
@@ -34,13 +35,15 @@ export async function buildApp(cfg: AppConfig = loadConfig(), db: Db = createPoo
 
   const generalLimiter = new RateLimiter(300, 50);
   const loginLimiter = new RateLimiter(10, 0.2);
+  const checkLimiter = new RateLimiter(30, 0.5); // "Confira seu número": 30 seguidas, depois 1 a cada 2 s
 
   app.addHook("onRequest", async (req, reply) => {
     req.ipHash = hmac(cfg.sessionSecret, req.ip ?? "");
     // Defesa extra contra DNS rebinding: só aceita Host de loopback.
     const host = String(req.headers.host ?? "").split(":")[0];
     if (host && !["127.0.0.1", "localhost", "[::1]"].includes(host)) { reply.code(421); throw new AppError(421, "bad_host", "Host não permitido."); }
-    const limiter = req.routeOptions.config?.rate === "login" ? loginLimiter : generalLimiter;
+    const rate = req.routeOptions.config?.rate;
+    const limiter = rate === "login" ? loginLimiter : rate === "check" ? checkLimiter : generalLimiter;
     if (!limiter.take(req.ipHash)) throw new AppError(429, "rate_limited", "Muitas requisições. Aguarde.");
     req.actor = await loadActor(db, cfg, req);
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && !req.routeOptions.config?.csrfExempt) {
@@ -83,6 +86,7 @@ export async function buildApp(cfg: AppConfig = loadConfig(), db: Db = createPoo
   labRoutes(app, db, cfg);
   paymentEventRoutes(app, db, cfg);
   publicRoutes(app, db, cfg);
+  extraRoutes(app, db, cfg);
   app.addHook("onClose", async () => { await db.end(); });
   return app;
 }
