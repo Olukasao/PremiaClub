@@ -8,7 +8,7 @@ Esta versão existe só para desenvolvimento e demonstração local. Valem estas
 - Não há pagamento, bilhete, apuração, e-mail, WhatsApp, push ou sincronização com o SGP reais. As flags existem e estão desligadas, mas **a proteção não depende delas**: os provedores reais simplesmente não existem no código, e o banco recusa dados não-sandbox (CHECKs `is_sandbox = 1`, `delivered_externally = 0`, URLs `mock://`).
 - A configuração recusa subir com qualquer flag real ligada, com `APP_ENV` diferente de `sandbox`/`test` ou com host que não seja de loopback.
 - Nenhum dado real de cliente, nenhum CPF real e nenhuma credencial real. Documentos sintéticos usam o formato `SBX#########`, que nunca é um CPF válido.
-- Sem túneis (ngrok, Cloudflare Tunnel etc.), sem hospedagem pública e sem push para repositório remoto. O repositório não tem remote.
+- Sem túneis (ngrok, Cloudflare Tunnel etc.), sem hospedagem pública e e o código só vai para o repositório público `Olukasao/PremiaClub` no GitHub (autorizado pelo dono em 10/12). Publicar o código não publica o site: ele continua só em 127.0.0.1 e na rede do escritório.
 
 `npm run guard` confere essas travas de forma estática.
 
