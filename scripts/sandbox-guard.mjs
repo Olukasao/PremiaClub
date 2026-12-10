@@ -59,6 +59,22 @@ try {
   else ok.push("git sem remote");
 } catch { /* sem .git */ }
 
+// 4. pm2: fora de 127.0.0.1 só o processo da rede do escritório, e só em modo "site público" (PC_LAN_MODE=1).
+//    Exceção autorizada pelo dono em 10/12 para a rede interna; IP precisa ser privado (nunca 0.0.0.0 nem IP público).
+if (existsSync(join(root, "ecosystem.config.cjs"))) {
+  const { createRequire } = await import("node:module");
+  const eco = createRequire(import.meta.url)(join(root, "ecosystem.config.cjs"));
+  const PRIVATE_IP = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+  for (const a of eco.apps ?? []) {
+    const args = a.args ?? []; const i = args.indexOf("-H"); const h = i >= 0 ? args[i + 1] : null;
+    if (h == null || h === "127.0.0.1") continue;
+    if (a.name === "premiaclub-db" || /api|worker/.test(a.name)) problems.push(`pm2 ${a.name}: escuta em ${h} (API/worker/banco só em 127.0.0.1/socket)`);
+    else if (!PRIVATE_IP.test(h)) problems.push(`pm2 ${a.name}: ${h} não é IP de rede interna`);
+    else if (a.env?.PC_LAN_MODE !== "1") problems.push(`pm2 ${a.name}: escuta em ${h} sem PC_LAN_MODE=1 (exporia login e painel)`);
+  }
+  ok.push("pm2: só o site público na rede do escritório; API, worker e banco fechados");
+}
+
 for (const o of ok) console.log("ok   " + o);
 for (const p of problems) console.log("FALHA " + p);
 console.log(problems.length ? `\n${problems.length} problema(s).` : "\nTravas do sandbox conferidas.");

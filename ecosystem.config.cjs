@@ -1,10 +1,12 @@
-// PremiaClub no pm2: tudo continua só nesta máquina (web/API em 127.0.0.1, banco só por socket, sem TCP).
+// PremiaClub no pm2: web/API em 127.0.0.1, banco só por socket (sem TCP).
+// Exceção autorizada: premiaclub-web-lan mostra só o site público para a rede interna do escritório.
 // Subir:  pm2 start ecosystem.config.cjs && pm2 save
 // Web em modo produção: rode antes `npm run build:prod` (gera apps/web/.next-prod).
 const path = require("node:path");
 const ROOT = __dirname;
 const D = path.join(ROOT, ".data");
 const BIN = path.join(ROOT, "node_modules/.bin");
+const LAN_HOST = "192.168.1.133"; // IP desta máquina na rede do escritório (ens192, 192.168.0.0/22)
 
 module.exports = {
   apps: [
@@ -49,6 +51,18 @@ module.exports = {
       env: { PC_DIST_DIR: ".next-prod", NODE_ENV: "production" },
       restart_delay: 3000,
       max_memory_restart: "500M",
+    },
+    {
+      // Rede do escritório (autorizado pelo dono em 10/12, só rede interna): SÓ o site público, sem login nem painel.
+      // Escuta apenas no IP da rede local desta máquina; a API e o banco continuam fechados em 127.0.0.1/socket.
+      name: "premiaclub-web-lan",
+      cwd: path.join(ROOT, "apps/web"),
+      script: path.join(BIN, "next"),
+      interpreter: "none",
+      args: ["start", "-H", LAN_HOST, "-p", "4600"],
+      env: { PC_DIST_DIR: ".next-prod", NODE_ENV: "production", PC_LAN_MODE: "1", PC_LAN_HOST: LAN_HOST },
+      restart_delay: 3000,
+      max_memory_restart: "400M",
     },
   ],
 };

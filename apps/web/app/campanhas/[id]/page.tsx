@@ -4,7 +4,7 @@ import { use, useState } from "react";
 import { SandboxNote } from "@/components/site/CampaignTicket";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { brl, fmtDate, lucky, num } from "@/lib/api";
-import { KIND, STATE, pub, usePublic, type PublicCampaign, type PublicDraw } from "@/lib/public";
+import { KIND, STATE, pub, useCanSignIn, usePublic, type PublicCampaign, type PublicDraw } from "@/lib/public";
 
 type Detail = {
   campaign: PublicCampaign;
@@ -20,6 +20,7 @@ export default function CampaignPublic({ params }: { params: Promise<{ id: strin
   const [reg, setReg] = useState<{ version: number; body: string; sha256: string } | null>(null);
   const [regErr, setRegErr] = useState<string | null>(null);
   const latest = data?.regulations[0];
+  const canSignIn = useCanSignIn();
   const c = data?.campaign;
   return (
     <>
@@ -43,7 +44,7 @@ export default function CampaignPublic({ params }: { params: Promise<{ id: strin
                   <div><dt>{data.partners.length > 1 ? "Empresas" : "Empresa"}</dt><dd>{data.partners.map((p) => p.name).join(", ") || c.partner}</dd></div>
                 </dl>
                 <div className="mt-8 flex flex-wrap gap-3">
-                  <Link href="/carteira" className="btn btn-gold">Ver meus números</Link>
+                  {canSignIn && <Link href="/carteira" className="btn btn-gold">Ver meus números</Link>}
                   {latest && <button className="btn btn-ghost" onClick={async () => { setRegErr(null); try { setReg(await pub(`campaigns/${id}/regulations/${latest.version}`)); } catch (e) { setRegErr((e as Error).message); } }}>Ler regulamento (v{latest.version})</button>}
                 </div>
                 {regErr && <p className="error-text mt-3">{regErr}</p>}

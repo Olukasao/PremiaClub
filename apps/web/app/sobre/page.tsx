@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SandboxNote } from "@/components/site/CampaignTicket";
 import { PublicPage } from "@/components/site/SiteChrome";
 import { num } from "@/lib/api";
-import { usePublic, type PublicStats } from "@/lib/public";
+import { useCanSignIn, usePublic, type PublicStats } from "@/lib/public";
 
 const PRINCIPLES: [string, string][] = [
   ["Ninguém escolhe ganhador", "O sistema não tem campo para isso. A apuração usa um gerador criptográfico sobre o snapshot congelado, e cada campanha só pode ser apurada uma vez."],
@@ -15,6 +15,7 @@ const PRINCIPLES: [string, string][] = [
 
 export default function Sobre() {
   const { data: s } = usePublic<PublicStats>("stats");
+  const canSignIn = useCanSignIn();
   return (
     <PublicPage title="Sobre o PremiaClub" intro="Uma plataforma de prêmios e fidelidade para empresas recompensarem quem já é cliente, com regras claras e apurações que qualquer pessoa pode conferir.">
       <section className="page-section">
@@ -42,7 +43,7 @@ export default function Sobre() {
       <section className="page-section section-alt">
         <div className="wrap grid gap-8">
           <div className="split split-top">
-            <div><h2 className="h2">Para participantes</h2><p className="body mt-4">Entre com a conta da empresa parceira para ver seus números, o histórico de cada campanha e os resultados.</p><div className="mt-6 flex flex-wrap gap-3"><Link href="/rifas" className="btn btn-gold">Ver campanhas</Link><Link href="/entrar" className="btn btn-ghost">Entrar</Link></div></div>
+            <div><h2 className="h2">Para participantes</h2><p className="body mt-4">Entre com a conta da empresa parceira para ver seus números, o histórico de cada campanha e os resultados.</p><div className="mt-6 flex flex-wrap gap-3"><Link href="/rifas" className="btn btn-gold">Ver campanhas</Link>{canSignIn && <Link href="/entrar" className="btn btn-ghost">Entrar</Link>}</div></div>
             <div><h2 className="h2">Para empresas</h2><p className="body mt-4">Provedores, varejo e serviços podem criar campanhas com a própria marca, regras próprias e painel isolado das demais empresas.</p><div className="mt-6"><Link href="/#parceiros" className="btn btn-ghost">Conhecer o modelo</Link></div></div>
           </div>
           <SandboxNote><strong>Situação atual:</strong> o PremiaClub está em desenvolvimento, num ambiente privado de demonstração. Nenhuma campanha aqui é oferta ao público, nenhum número é vendido e nenhum pagamento é real. Uma operação de verdade depende de modalidade autorizada e de revisão jurídica.</SandboxNote>

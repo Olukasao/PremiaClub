@@ -30,14 +30,18 @@ npm run admin:create        # uma vez: Super Admin (senha inicial em .data/admin
 ./scripts/dev.sh stop       # parar (por PID; nunca por padrão de nome)
 ```
 
+### Rede do escritório
+
+Quem está na rede interna abre **http://192.168.1.133:4600** e vê só o site público: Início, Rifas, Sorteios, Ganhadores, Sobre, campanhas e documentos. Esse endereço é servido por um processo à parte (`premiaclub-web-lan`, modo `PC_LAN_MODE=1`) que não tem login, painel, carteira nem escrita, e só consulta `GET /api/v1/public/*`. Login e painel continuam só em http://127.0.0.1:4600, nesta máquina. A API e o banco não escutam na rede. Exceção autorizada pelo dono em 10/12/2026 só para a rede interna: nada de internet, túnel ou domínio.
+
 ### No pm2 (como está agora)
 
-O PremiaClub fica no pm2 em 4 processos: `premiaclub-db` (banco só por socket), `premiaclub-api`, `premiaclub-worker` e `premiaclub-web` (modo produção). Tudo continua escutando só em 127.0.0.1, e a lista foi salva com `pm2 save`, então volta sozinho depois de reiniciar a máquina.
+O PremiaClub fica no pm2 em 5 processos: `premiaclub-db` (banco só por socket), `premiaclub-api`, `premiaclub-worker`, `premiaclub-web` (modo produção, 127.0.0.1) e `premiaclub-web-lan` (só o site público, 192.168.1.133). Fora esse último, tudo escuta só em 127.0.0.1, e a lista foi salva com `pm2 save`, então volta sozinho depois de reiniciar a máquina.
 
 ```bash
 pm2 start ecosystem.config.cjs && pm2 save     # primeira vez
 pm2 restart premiaclub-api premiaclub-worker   # depois de mudar a API
-npm run build:prod && pm2 restart premiaclub-web   # depois de mudar a web
+npm run build:prod && pm2 restart premiaclub-web premiaclub-web-lan   # depois de mudar a web
 pm2 logs premiaclub-api                        # ver logs
 ```
 

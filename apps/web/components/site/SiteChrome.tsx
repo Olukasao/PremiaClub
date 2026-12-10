@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
+import { useCanSignIn } from "@/lib/public";
 
 const NAV = [
   { href: "/", label: "Início" },
@@ -20,8 +21,9 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
+  const canSignIn = useCanSignIn();
   useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
-  useEffect(() => { fetch("/api/v1/auth/me", { cache: "no-store" }).then((r) => r.json()).then(setMe).catch(() => setMe({ authenticated: false })); }, []);
+  useEffect(() => { if (!canSignIn) return; fetch("/api/v1/auth/me", { cache: "no-store" }).then((r) => r.json()).then(setMe).catch(() => setMe({ authenticated: false })); }, [canSignIn]);
   useEffect(() => setOpen(false), [path]);
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const area = me?.authenticated ? (me.view?.role === "PARTICIPANT" ? { href: "/carteira", label: "Minha carteira" } : { href: "/admin", label: "Painel" }) : null;
@@ -33,7 +35,7 @@ export function SiteHeader() {
           {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>{n.label}</Link>)}
         </nav>
         <div className="flex items-center gap-2">
-          {area ? <Link href={area.href} className="btn btn-gold btn-sm">{area.label}</Link> : <Link href="/entrar" className="btn btn-gold btn-sm">Entrar</Link>}
+          {canSignIn && (area ? <Link href={area.href} className="btn btn-gold btn-sm">{area.label}</Link> : <Link href="/entrar" className="btn btn-gold btn-sm">Entrar</Link>)}
           <button type="button" className="btn btn-ghost btn-sm lg:hidden" aria-expanded={open} aria-controls="menu-movel" onClick={() => setOpen((v) => !v)}>{open ? "Fechar" : "Menu"}</button>
         </div>
       </div>

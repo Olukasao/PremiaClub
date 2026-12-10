@@ -31,3 +31,10 @@ export function usePublic<T>(path: string) {
   useEffect(() => { let on = true; pub<T>(path).then((d) => on && setData(d)).catch((e) => on && setError(e.message)); return () => { on = false; }; }, [path]);
   return { data, error };
 }
+
+/** Login só existe no computador do PremiaClub (127.0.0.1). Na rede do escritório, o site é só para ver. */
+export function useCanSignIn() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => setOk(["127.0.0.1", "localhost"].includes(window.location.hostname)), []);
+  return ok;
+}

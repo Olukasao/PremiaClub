@@ -14,7 +14,7 @@ status() { local pf="$L/$1.pid"; if [ -f "$pf" ] && kill -0 "$(cat "$pf")" 2>/de
 # Se o PremiaClub está no pm2, não sobe uma segunda cópia (mesmas portas e mesmo diretório do banco).
 if [[ "${1:-}" =~ ^(start|restart)$ ]] && pm2 pid premiaclub-api 2>/dev/null | grep -qv '^0*$'; then
   echo "O PremiaClub está rodando no pm2. Use: pm2 restart premiaclub-api premiaclub-worker premiaclub-web"
-  echo "Para voltar ao modo desenvolvimento: pm2 stop premiaclub-web premiaclub-api premiaclub-worker premiaclub-db && $0 start"
+  echo "Para voltar ao modo desenvolvimento: pm2 stop premiaclub-web-lan premiaclub-web premiaclub-api premiaclub-worker premiaclub-db && $0 start"
   exit 1
 fi
 targets="${2:-all}"; [ "$targets" = all ] && targets="api worker web"

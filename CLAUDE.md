@@ -4,7 +4,7 @@ PremiaClub é um **sandbox privado e local**. Antes de qualquer mudança, leia [
 
 ## Nunca
 
-- Publicar, fazer deploy, abrir túnel (ngrok, Cloudflare Tunnel…) ou escutar fora de `127.0.0.1`.
+- Publicar, fazer deploy, abrir túnel (ngrok, Cloudflare Tunnel…) ou escutar fora de `127.0.0.1`. Única exceção, autorizada pelo dono em 10/12: `premiaclub-web-lan` em 192.168.1.133 (rede do escritório), só site público, com `PC_LAN_MODE=1`. API, worker e banco nunca na rede; o `npm run guard` confere.
 - Adicionar remote git ou fazer push/merge remoto. Commits são só locais.
 - Criar provedor real (pagamento, e-mail, WhatsApp, push, SGP) ou qualquer chamada de rede de saída na API.
 - Inventar endpoints ou campos do SGP. O único ponto de tradução é `apps/api/src/modules/integrations/acessanet-adapter.ts`, e ele só muda com a documentação oficial em mãos e autorização do dono.
@@ -15,9 +15,9 @@ PremiaClub é um **sandbox privado e local**. Antes de qualquer mudança, leia [
 ## Comandos
 
 ```bash
-# Fica no pm2 (premiaclub-db, -api, -worker, -web), configurado em ecosystem.config.cjs:
+# Fica no pm2 (premiaclub-db, -api, -worker, -web, -web-lan), configurado em ecosystem.config.cjs:
 pm2 restart premiaclub-api premiaclub-worker   # depois de mexer na API
-npm run build:prod && pm2 restart premiaclub-web   # depois de mexer na web (modo produção)
+npm run build:prod && pm2 restart premiaclub-web premiaclub-web-lan   # depois de mexer na web (modo produção)
 # Modo desenvolvimento (recarrega sozinho): pare os 4 no pm2 e use
 ./scripts/dev.sh start|stop|restart|status [api|worker|web]
 npm run test        # API (banco premiaclub_test)

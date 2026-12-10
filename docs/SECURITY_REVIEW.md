@@ -70,3 +70,17 @@ O site passou a abrir sem login (início, rifas, sorteios, ganhadores, sobre). O
 - Ganhadores públicos saem do relatório da apuração, que já guarda só apelido e cidade.
 - `proxy.ts` agora protege só `/admin`, `/carteira`, `/parceiro`, `/live` e `/central-preview`. Continua devolvendo 421 para Host fora de loopback, e os servidores continuam escutando só em 127.0.0.1: "público" aqui quer dizer "sem login dentro desta máquina", não exposto na rede.
 - Coberto por `apps/api/test/public.test.ts` (5 testes).
+
+## Rede do escritório (10/12)
+
+Autorizado pelo dono só para a rede interna e só para o site público. `premiaclub-web-lan` escuta em 192.168.1.133:4600 com `PC_LAN_MODE=1`. Nesse modo o `proxy.ts`, independentemente do Host:
+
+- entrega só as páginas públicas; `/entrar`, `/admin`, `/carteira`, `/parceiro`, `/live` e `/central-preview` redirecionam para o início;
+- deixa passar só `GET /api/v1/public/*`; login, `/auth/me` e qualquer outra rota da API dão 404; métodos de escrita nas páginas dão 405;
+- recusa Host que não seja o IP da rede ou loopback (421).
+
+A API (127.0.0.1:4610) e o banco (socket) não escutam na rede. O `npm run guard` falha se algum processo do pm2 escutar fora de 127.0.0.1 sem `PC_LAN_MODE=1`, se não for IP de rede interna ou se for API, worker ou banco (testado nos dois sentidos).
+
+Conferido com requisições pela 192.168.1.133: páginas públicas 200; login e painel 307 para o início; `/api/v1/auth/me`, `/api/v1/campaigns` e `POST /auth/login` 404; Host falso 421.
+
+**Pendente:** confirmar que o roteador não encaminha a porta 4600 da internet para esta máquina. Se encaminhar, o site público ficaria visível fora do escritório.
