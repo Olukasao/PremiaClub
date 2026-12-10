@@ -14,7 +14,7 @@ navegador ──► web (Next.js 16, 127.0.0.1:4600) ──rewrite /api──►
 
 Três processos, todos locais, controlados por `scripts/dev.sh` (com PID em `.data/logs/*.pid`):
 
-- **web**: páginas e componentes. Não guarda estado de servidor; todo dado vem da API pelo rewrite `/api/*`. O `proxy.ts` devolve 421 para Host fora de loopback e manda para `/entrar` quem não tem cookie.
+- **web**: páginas e componentes. Não guarda estado de servidor; todo dado vem da API pelo rewrite `/api/*`. O `proxy.ts` devolve 421 para Host fora de loopback. O site público (início, rifas, sorteios, ganhadores, sobre, campanhas, documentos) abre sem login e lê só `/api/v1/public/*`; `/admin`, `/carteira`, `/parceiro`, `/live` e `/central-preview` mandam para `/entrar` quem não tem cookie (a API valida a sessão de verdade).
 - **api**: autenticação, autorização, regras de negócio e motores. Expõe só `127.0.0.1:4610`.
 - **worker**: processa os eventos de pagamento da fila (`FOR UPDATE SKIP LOCKED`), com tentativas e dead letter.
 

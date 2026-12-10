@@ -61,3 +61,12 @@ O revisor não conferiu se o usuário da aplicação poderia desligar os gatilho
 - `npm run test`: **81/81** (27 de unidade, 45 de integração e 9 de regressão desta revisão).
 - `npm run guard`: travas conferidas.
 - A API e o worker foram reiniciados com as correções. `GET /audit/verify` continua íntegro.
+
+## Superfície pública adicionada depois (10/12)
+
+O site passou a abrir sem login (início, rifas, sorteios, ganhadores, sobre). O que mudou na superfície:
+
+- Rotas novas `GET /api/v1/public/*` (módulo `public.ts`), só leitura, sem `requirePerm`. Os estados visíveis vêm de uma lista fixa no código; rascunho e campanha de teste do Lab dão 404. As respostas são montadas campo a campo (nada de `SELECT *` devolvido inteiro), sem id de empresa, regra, bilhete, participante, documento ou e-mail.
+- Ganhadores públicos saem do relatório da apuração, que já guarda só apelido e cidade.
+- `proxy.ts` agora protege só `/admin`, `/carteira`, `/parceiro`, `/live` e `/central-preview`. Continua devolvendo 421 para Host fora de loopback, e os servidores continuam escutando só em 127.0.0.1: "público" aqui quer dizer "sem login dentro desta máquina", não exposto na rede.
+- Coberto por `apps/api/test/public.test.ts` (5 testes).

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { StaticTicket } from "@/components/StaticTicket";
 import { api, setCsrf, ApiError } from "@/lib/api";
@@ -33,7 +34,7 @@ export default function Entrar() {
   return (
     <main className="login">
       <section className="login-form">
-        <Logo />
+        <div className="flex items-center justify-between gap-3"><Logo /><Link href="/" className="small hover:underline">Voltar ao site</Link></div>
         <div className="mt-16 max-w-sm">
           {step === "password" && (
             <form onSubmit={submitPassword} className="grid gap-5" noValidate>

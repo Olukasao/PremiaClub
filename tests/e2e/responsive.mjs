@@ -1,5 +1,5 @@
 // Revisão responsiva local: cada rota × cada largura. Mede vazamento horizontal, erros de console/rede e salva screenshots.
-// uso: node tests/e2e/responsive.mjs [rota ...]   (sem rotas = lista padrão). Saída em tests/screenshots/resp/
+// uso: node tests/e2e/responsive.mjs [rota ...]   (sem rotas = lista padrão; ANON=1 roda sem login). Saída em tests/screenshots/resp/
 import { chromium } from "playwright";
 import { readFileSync, mkdirSync, readdirSync } from "node:fs";
 const root = new URL("../../", import.meta.url).pathname;
@@ -15,7 +15,7 @@ let failures = 0;
 for (const route of routes) {
   for (const w of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: w < 800 ? 844 : 1000 }, userAgent: sess.ua });
-    await ctx.addCookies([{ name: "pc_sid", value: sess.cookie.split("=")[1], domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Strict" }]);
+    if (!process.env.ANON) await ctx.addCookies([{ name: "pc_sid", value: sess.cookie.split("=")[1], domain: "127.0.0.1", path: "/", httpOnly: true, sameSite: "Strict" }]);
     const page = await ctx.newPage();
     const errs = [];
     page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 140)); });

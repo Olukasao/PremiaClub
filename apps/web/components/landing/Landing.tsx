@@ -2,34 +2,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Ticket3D from "@/components/Ticket3D";
-import { Logo } from "@/components/Logo";
+import { SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 import { TicketCard } from "@/components/TicketCard";
-import { api, fmtDate, lucky } from "@/lib/api";
-
-type Campaign = { id: string; title: string; summary: string; tenantName: string; kind: string; state: string; drawAt: string; heroImage: string | null; ticketsIssued: number; visualTheme: string };
-type DrawRow = { campaign_id: string; title: string; state: string; draw_at: string; trade_name: string; draw_id: string | null; executed_at: string | null; canonical_sha256: string | null; entries_count: number | null };
-
-const KIND: Record<string, string> = { FREE_PROMO: "Gratuita", LOYALTY: "Fidelidade", PARTNER_EXCLUSIVE: "Exclusiva de parceiro", COLLECTIVE: "Coletiva", INSTITUTIONAL: "Institucional", SEASONAL: "Sazonal", SANDBOX_EXPERIMENT: "Experimento" };
-const STATE: Record<string, [string, string]> = { ACTIVE: ["Participações abertas", "ok"], SANDBOX_TESTING: ["Em teste", "volt"], SCHEDULED: ["Agendada", "warn"], PAUSED: ["Pausada", "warn"], CLOSED: ["Encerrada", ""], SNAPSHOT_LOCKED: ["Apuração em preparo", "gold"], DRAWN: ["Apurada", "gold"] };
-
-function Header() {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => { const f = () => setScrolled(window.scrollY > 24); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
-  return (
-    <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
-      <div className="wrap flex h-16 items-center justify-between gap-3">
-        <Logo />
-        <nav aria-label="Seções" className="hidden items-center gap-7 text-sm lg:flex">
-          <a href="#campanhas">Campanhas</a><a href="#como-funciona">Como funciona</a><a href="#resultados">Resultados</a><a href="#parceiros">Empresas parceiras</a><a href="#transparencia">Transparência</a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/admin" className="btn btn-ghost btn-sm hidden sm:inline-flex">Painel</Link>
-          <Link href="/carteira" className="btn btn-gold btn-sm">Minha carteira</Link>
-        </div>
-      </div>
-    </header>
-  );
-}
+import { fmtDate, lucky } from "@/lib/api";
+import { KIND, STATE, pub, type PublicCampaign as Campaign, type PublicDrawRow } from "@/lib/public";
 
 function Hero({ campaigns }: { campaigns: Campaign[] }) {
   const active = campaigns.filter((c) => c.state === "ACTIVE").length;
@@ -57,14 +33,14 @@ function Hero({ campaigns }: { campaigns: Campaign[] }) {
 }
 
 function Campaigns({ items }: { items: Campaign[] }) {
-  const order = ["ACTIVE", "SCHEDULED", "SANDBOX_TESTING", "PAUSED", "CLOSED", "SNAPSHOT_LOCKED", "DRAWN"];
+  const order = ["ACTIVE", "SCHEDULED", "PAUSED", "CLOSED", "SNAPSHOT_LOCKED", "DRAWN"];
   const shown = items.filter((c) => c.kind !== "SANDBOX_EXPERIMENT" && !c.title.startsWith("Apuração de teste")).sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || b.ticketsIssued - a.ticketsIssued);
   const [feature, ...rest] = shown;
   return (
     <section id="campanhas" className="section" aria-labelledby="camp-title">
       <div className="wrap">
         <div className="section-head"><h2 id="camp-title" className="h2">Campanhas em destaque</h2><p className="body">Cada campanha tem empresa responsável, regulamento versionado e data de apuração. Todas as campanhas abaixo são demonstrações do sandbox.</p></div>
-        {!feature ? <div className="panel panel-pad mt-10"><p className="body">Nenhuma campanha ainda. Gere o cenário de demonstração no <Link className="underline" href="/admin/lab">PremiaClub Lab</Link>.</p></div> : (
+        {!feature ? <div className="panel panel-pad mt-10"><p className="body">Nenhuma campanha ainda. Volte em breve: as próximas campanhas aparecem aqui.</p></div> : (
           <div className="showcase mt-12">
             <article className="feature">
               <div className="feature-art"><img src={feature.heroImage ?? "/prizes/ticket.svg"} alt="" width={400} height={300} /></div>
@@ -73,7 +49,7 @@ function Campaigns({ items }: { items: Campaign[] }) {
                 <h3 className="h2 mt-3">{feature.title}</h3>
                 <p className="body mt-3">{feature.summary}</p>
                 <dl className="meta-grid mt-6">
-                  <div><dt>Responsável</dt><dd>{feature.tenantName}</dd></div>
+                  <div><dt>Responsável</dt><dd>{feature.partner}</dd></div>
                   <div><dt>Modalidade</dt><dd>{KIND[feature.kind]}</dd></div>
                   <div><dt>Apuração</dt><dd>{fmtDate(feature.drawAt)}</dd></div>
                   <div><dt>Números emitidos</dt><dd className="tabular">{feature.ticketsIssued.toLocaleString("pt-BR")}</dd></div>
@@ -88,7 +64,7 @@ function Campaigns({ items }: { items: Campaign[] }) {
                     <img src={c.heroImage ?? "/prizes/ticket.svg"} alt="" width={96} height={72} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-3"><span className="h3">{c.title}</span></div>
-                      <p className="small mt-1 truncate">{c.tenantName} · {KIND[c.kind]}</p>
+                      <p className="small mt-1 truncate">{c.partner} · {KIND[c.kind]}</p>
                     </div>
                     <div className="shelf-side"><span className="status" data-tone={STATE[c.state]?.[1]}>{STATE[c.state]?.[0] ?? c.state}</span><span className="small">Apuração {fmtDate(c.drawAt)}</span></div>
                   </Link>
@@ -194,23 +170,23 @@ function Transparency() {
   );
 }
 
-function Results({ draws }: { draws: { row: DrawRow; report: any }[] }) {
+function Results({ draws }: { draws: PublicDrawRow[] }) {
   return (
     <section id="resultados" className="section section-alt" aria-labelledby="res-title">
       <div className="wrap">
-        <div className="section-head"><h2 id="res-title" className="h2">Resultados anteriores</h2><p className="body">Ganhadores fictícios gerados no sandbox. Cada resultado traz o hash do snapshot que o originou.</p></div>
-        {draws.length === 0 ? <p className="body mt-8">Ainda não há apurações. Execute uma no Lab para ver o histórico aqui.</p> : (
+        <div className="section-head"><h2 id="res-title" className="h2">Resultados recentes</h2><p className="body">Ganhadores fictícios gerados no sandbox. Cada resultado traz o hash do snapshot que o originou. <Link className="underline" href="/ganhadores">Ver todos os ganhadores</Link></p></div>
+        {draws.length === 0 ? <p className="body mt-8">Ainda não há apurações registradas.</p> : (
           <div className="results mt-10">
-            {draws.map(({ row, report }) => (
-              <article key={row.campaign_id} className="result">
-                <div className="result-head"><h3 className="h3">{row.title}</h3><span className="small">{row.trade_name} · apurada em {fmtDate(row.executed_at)}</span></div>
+            {draws.map(({ campaign: c, draw }) => draw && (
+              <article key={c.id} className="result">
+                <div className="result-head"><h3 className="h3">{c.title}</h3><span className="small">{c.partner}, apurada em {fmtDate(draw.executedAt)}</span></div>
                 <ol className="result-list">
-                  {report.results.map((r: any) => (
-                    <li key={r.position}><span className="tabular result-num">{lucky(r.luckyNumber)}</span><span>{r.winnerAlias}{r.city ? `, ${r.city}` : ""}</span><span className="small">{r.prize ?? `${r.position}º prêmio`}</span></li>
+                  {draw.results.map((r) => (
+                    <li key={r.position}><span className="tabular result-num">{lucky(r.luckyNumber)}</span><span>{r.winnerAlias}{r.city ? `, ${r.city}` : ""}</span><span className="small">{r.prize || `${r.position}º prêmio`}</span></li>
                   ))}
                 </ol>
-                <p className="small mt-4 break-all font-mono">snapshot {row.canonical_sha256?.slice(0, 24)}… · {row.entries_count} bilhetes</p>
-                <Link href={`/live/${row.campaign_id}`} className="btn btn-ghost btn-sm mt-4">Assistir no PremiaClub Live</Link>
+                <p className="small mt-4 break-all font-mono">snapshot {draw.snapshot.sha256.slice(0, 24)}… ({draw.snapshot.entries} bilhetes)</p>
+                <Link href={`/campanhas/${c.id}`} className="btn btn-ghost btn-sm mt-4">Conferir a apuração</Link>
               </article>
             ))}
           </div>
@@ -261,32 +237,16 @@ function Faq() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="footer">
-      <div className="wrap footer-grid">
-        <div><Logo /><p className="small mt-4 max-w-xs">Grandes possibilidades começam com uma oportunidade.</p></div>
-        <nav aria-label="Institucional" className="footer-col"><span>Plataforma</span><a href="#campanhas">Campanhas</a><a href="#parceiros">Empresas parceiras</a><a href="#transparencia">Transparência</a></nav>
-        <nav aria-label="Documentos" className="footer-col"><span>Documentos</span><Link href="/documentos/regulamentos">Regulamentos</Link><Link href="/documentos/privacidade">Política de privacidade</Link><Link href="/documentos/termos">Termos de uso</Link></nav>
-        <div className="footer-col"><span>Ambiente</span><p className="small">Sandbox local em 127.0.0.1. Nenhum serviço público ativo. Contato desativado nesta versão.</p></div>
-      </div>
-    </footer>
-  );
-}
-
 export default function Landing() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [draws, setDraws] = useState<{ row: DrawRow; report: any }[]>([]);
+  const [draws, setDraws] = useState<PublicDrawRow[]>([]);
   useEffect(() => {
-    api<{ items: Campaign[] }>("/api/v1/campaigns").then((r) => setCampaigns(r.items)).catch(() => {});
-    api<{ items: DrawRow[] }>("/api/v1/draws").then(async (r) => {
-      const done = r.items.filter((d) => d.draw_id).slice(0, 4);
-      setDraws(await Promise.all(done.map(async (row) => ({ row, report: (await api(`/api/v1/campaigns/${row.campaign_id}/draw`)).report }))));
-    }).catch(() => {});
+    pub<{ items: Campaign[] }>("campaigns").then((r) => setCampaigns(r.items)).catch(() => {});
+    pub<{ items: PublicDrawRow[] }>("draws").then((r) => setDraws(r.items.filter((d) => d.draw).slice(0, 4))).catch(() => {});
   }, []);
   return (
     <>
-      <Header />
+      <SiteHeader />
       <main id="conteudo">
         <Hero campaigns={campaigns} />
         <Campaigns items={campaigns} />
@@ -298,7 +258,7 @@ export default function Landing() {
         <B2B />
         <Faq />
       </main>
-      <Footer />
+      <SiteFooter />
     </>
   );
 }

@@ -41,6 +41,20 @@ A tabela exata está em `packages/shared/src/index.ts` (`PERMISSIONS`). PARTICIP
 | `POST /auth/logout`, `POST /auth/sessions/revoke-all` | Encerrar a sessão atual ou todas |
 | `POST /auth/simulate` | Só o Super Admin real. `{role, tenantId?, participantId?}`. Só reduz privilégio |
 
+### Site público (sem login, só leitura)
+
+Só `GET`. Mostram campanhas nos estados `SCHEDULED`, `ACTIVE`, `PAUSED`, `CLOSED`, `SNAPSHOT_LOCKED` e `DRAWN`; rascunho, teste do Lab e arquivada respondem 404. Nunca devolvem id de empresa, regra, bilhete, participante, documento ou e-mail.
+
+| Método e rota | Descrição |
+| --- | --- |
+| `GET /public/campaigns` | Vitrine: título, resumo, estado, datas, números emitidos, empresa, prêmio principal |
+| `GET /public/campaigns/:id` | Detalhe: prêmios, empresas, versões do regulamento (versão + SHA-256) e resultado, se já apurada |
+| `GET /public/campaigns/:id/regulations/:version` | Texto do regulamento e hash |
+| `GET /public/draws` | Calendário de apurações e sorteios realizados, com hash do snapshot e do relatório |
+| `GET /public/winners` | Ganhadores: número, apelido, cidade, prêmio, campanha, data (até 100) |
+| `GET /public/stats` | Contagens gerais (campanhas abertas, apuradas, ganhadores, empresas) |
+| `GET /public/content/:slug` | Página do CMS só se publicada; senão `{ page: null }` e o site usa o texto padrão |
+
 ### Empresas, participantes e bilhetes
 
 | Método e rota | Descrição |

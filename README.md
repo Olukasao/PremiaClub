@@ -10,7 +10,7 @@ SaaS multiempresa de prêmios, recompensas, fidelidade e campanhas promocionais.
 
 | Área | Endereço local | O que faz |
 | --- | --- | --- |
-| Site | http://127.0.0.1:4600/ | Landing com bilhete 3D (estático quando não há GPU ou com `?no3d`), campanhas, como funciona, transparência |
+| Site público (sem login) | http://127.0.0.1:4600/ | Início com bilhete 3D (estático quando não há GPU ou com `?no3d`), **Rifas** (`/rifas`), **Sorteios** (`/sorteios`), **Ganhadores** (`/ganhadores`), **Sobre** (`/sobre`), página de cada campanha e documentos. Botão **Entrar** no topo |
 | Painel (Super Admin) | /admin | Visão geral, empresas, campanhas (editor em 10 etapas), participantes, bilhetes, prêmios, apurações, financeiro, integrações, webhooks, notificações, conteúdo, segurança, auditoria, configurações |
 | Sandbox Lab | /admin/lab | Cenário com 8.000 clientes sintéticos, pagamentos simulados, rajadas concorrentes, ataques de integração, teste de isolamento, relógio virtual, reset |
 | Área do participante | /carteira | Carteira de bilhetes, campanhas, histórico, avisos e o checkout fictício (precisa do simulador em "Participante") |

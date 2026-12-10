@@ -1,0 +1,70 @@
+"use client";
+import Link from "next/link";
+import { SandboxNote } from "@/components/site/CampaignTicket";
+import { PublicPage } from "@/components/site/SiteChrome";
+import { fmtDate, lucky, num } from "@/lib/api";
+import { STATE, usePublic, type PublicDrawRow } from "@/lib/public";
+
+export default function Sorteios() {
+  const { data, error } = usePublic<{ items: PublicDrawRow[] }>("draws");
+  const rows = (data?.items ?? []).filter((r) => r.campaign.kind !== "SANDBOX_EXPERIMENT");
+  const upcoming = rows.filter((r) => !r.draw).sort((a, b) => +new Date(a.campaign.drawAt) - +new Date(b.campaign.drawAt));
+  const done = rows.filter((r) => r.draw).sort((a, b) => +new Date(b.draw!.executedAt) - +new Date(a.draw!.executedAt));
+  return (
+    <PublicPage title="Sorteios" intro="Calendário de apurações e o registro de cada sorteio já feito, com as provas para qualquer pessoa conferir.">
+      <section className="page-section">
+        <div className="wrap grid gap-8">
+          <SandboxNote><strong>Como a apuração funciona:</strong> na data marcada, os números válidos são congelados num snapshot com hash SHA-256. O sorteio usa um gerador criptográfico sobre esse snapshot e cada campanha só pode ser apurada uma vez. Ninguém escolhe ganhador.</SandboxNote>
+          {error && <p className="error-text">{error}</p>}
+          {!data && !error && <div className="skeleton" style={{ height: 240 }} />}
+          {data && (
+            <div className="grid gap-12">
+              <div>
+                <h2 className="h2">Próximas apurações</h2>
+                {upcoming.length === 0 ? <p className="body mt-6">Nenhuma apuração agendada no momento.</p> : (
+                  <ol className="draw-timeline mt-8">
+                    {upcoming.map((r, i) => (
+                      <li key={r.campaign.id} className="draw-item" data-next={i === 0}>
+                        <p className="draw-date">{fmtDate(r.campaign.drawAt)}<span>{fmtDate(r.campaign.drawAt, true).split(",").pop()?.trim()} (Brasília)</span></p>
+                        <div className="panel draw-card">
+                          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="h3"><Link href={`/campanhas/${r.campaign.id}`} className="hover:underline">{r.campaign.title}</Link></h3><span className="status" data-tone={STATE[r.campaign.state]?.[1]}>{STATE[r.campaign.state]?.[0] ?? r.campaign.state}</span></div>
+                          <p className="small mt-2">{r.campaign.partner}{r.campaign.mainPrize ? `. Prêmio principal: ${r.campaign.mainPrize.name}` : ""}</p>
+                          <p className="small mt-2">{num(r.campaign.ticketsIssued)} números emitidos até agora{r.snapshot ? `, ${num(r.snapshot.entries)} já congelados para a apuração` : ""}.</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+              <div>
+                <h2 className="h2">Sorteios realizados</h2>
+                {done.length === 0 ? <p className="body mt-6">Nenhum sorteio realizado ainda.</p> : (
+                  <ol className="draw-timeline mt-8">
+                    {done.map((r) => (
+                      <li key={r.campaign.id} className="draw-item" data-done="true">
+                        <p className="draw-date">{fmtDate(r.draw!.executedAt)}<span>Apurada</span></p>
+                        <div className="panel draw-card">
+                          <h3 className="h3"><Link href={`/campanhas/${r.campaign.id}`} className="hover:underline">{r.campaign.title}</Link></h3>
+                          <p className="small mt-1">{r.campaign.partner}</p>
+                          <ol className="result-list mt-4">
+                            {r.draw!.results.map((w) => <li key={w.position}><span className="tabular result-num">{lucky(w.luckyNumber)}</span><span>{w.winnerAlias}{w.city ? `, ${w.city}` : ""}</span><span className="small">{w.prize || `${w.position}º prêmio`}</span></li>)}
+                          </ol>
+                          <dl className="draw-proof">
+                            <dt>Bilhetes no snapshot</dt><dd>{num(r.draw!.snapshot.entries)}</dd>
+                            <dt>Hash do snapshot</dt><dd>{r.draw!.snapshot.sha256}</dd>
+                            <dt>Hash do relatório</dt><dd>{r.draw!.reportSha256}</dd>
+                            <dt>Método</dt><dd>{r.draw!.algorithm}</dd>
+                          </dl>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </PublicPage>
+  );
+}

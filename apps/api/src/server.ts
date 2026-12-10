@@ -13,6 +13,7 @@ import { participantRoutes } from "./modules/participant.js";
 import { orderRoutes } from "./modules/orders.js";
 import { labRoutes } from "./modules/lab.js";
 import { paymentEventRoutes } from "./modules/integrations/payment-events.js";
+import { publicRoutes } from "./modules/public.js";
 import { fileURLToPath } from "node:url";
 
 declare module "fastify" { interface FastifyContextConfig { rate?: string; csrfExempt?: boolean } }
@@ -81,6 +82,7 @@ export async function buildApp(cfg: AppConfig = loadConfig(), db: Db = createPoo
   orderRoutes(app, db, cfg);
   labRoutes(app, db, cfg);
   paymentEventRoutes(app, db, cfg);
+  publicRoutes(app, db, cfg);
   app.addHook("onClose", async () => { await db.end(); });
   return app;
 }

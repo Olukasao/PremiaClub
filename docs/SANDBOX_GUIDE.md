@@ -14,6 +14,8 @@ Abra http://127.0.0.1:4600. A faixa amarela "Sandbox privado" aparece em todas a
 
 ## 2. Entrar
 
+O site abre sem login: Início, Rifas, Sorteios, Ganhadores e Sobre. Para o painel, use o botão **Entrar** no topo.
+
 E-mail e senha inicial estão em `.data/admin-initial.txt` (só o seu usuário lê). No primeiro login, leia o QR com um app autenticador e digite o código.
 
 ## 3. Gerar dados
