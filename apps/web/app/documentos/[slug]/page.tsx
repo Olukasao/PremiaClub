@@ -13,7 +13,7 @@ export default function Doc({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const { data, error } = usePublic<{ page: { title: string; body: { text?: string } } | null }>(`content/${slug}`);
   const page = data?.page;
-  if (!data && !error) return (<><SiteHeader /><main className="wrap pb-24 pt-10"><div className="skeleton" style={{ height: 40, width: 320 }} /></main></>);
+  if (!data && !error) return (<div className="sorte"><SiteHeader /><main className="wrap pb-24 pt-10"><div className="skeleton" style={{ height: 40, width: 320 }} /></main></div>);
   const [title, text] = page ? [page.title, page.body?.text ?? ""] : DEFAULTS[slug] ?? ["Documento", "Não encontrado."];
-  return (<><SiteHeader /><main id="conteudo" className="wrap pb-24 pt-10"><h1 className="h2">{title}</h1><div className="body mt-6 whitespace-pre-wrap" style={{ maxWidth: "70ch" }}>{text}</div><Link href="/" className="btn btn-ghost btn-sm mt-10">Voltar ao início</Link></main><SiteFooter /></>);
+  return (<div className="sorte"><SiteHeader /><main id="conteudo" className="wrap pb-24 pt-10"><h1 className="h2">{title}</h1><div className="body mt-6 whitespace-pre-wrap" style={{ maxWidth: "70ch" }}>{text}</div><Link href="/" className="btn btn-ghost btn-sm mt-10">Voltar ao início</Link></main><SiteFooter /></div>);
 }

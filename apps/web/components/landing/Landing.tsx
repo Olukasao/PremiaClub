@@ -17,7 +17,7 @@ function Hero({ campaigns }: { campaigns: Campaign[] }) {
           <h1 id="hero-title" className="display">O extraordinário começa com uma oportunidade.</h1>
           <p className="lede mt-6">Uma nova experiência em premiações, recompensas e benefícios exclusivos — com números da sorte emitidos por regras públicas e apurações registradas.</p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <a href="#campanhas" className="btn btn-gold">Ver campanhas</a>
+            <a href="#campanhas" className="btn btn-gold">Ver os prêmios</a>
             <a href="#como-funciona" className="btn btn-ghost">Entender como funciona</a>
           </div>
           <dl className="hero-facts">
@@ -54,7 +54,7 @@ function Campaigns({ items }: { items: Campaign[] }) {
                   <div><dt>Apuração</dt><dd>{fmtDate(feature.drawAt)}</dd></div>
                   <div><dt>Números emitidos</dt><dd className="tabular">{feature.ticketsIssued.toLocaleString("pt-BR")}</dd></div>
                 </dl>
-                <div className="mt-7 flex gap-3"><Link href={`/campanhas/${feature.id}`} className="btn btn-gold">Ver detalhes e regulamento</Link></div>
+                <div className="mt-7 flex gap-3"><Link href={`/campanhas/${feature.id}`} className="btn btn-gold">Ver o prêmio e como participar</Link></div>
               </div>
             </article>
             <ul className="shelf" role="list">
@@ -245,7 +245,7 @@ export default function Landing() {
     pub<{ items: PublicDrawRow[] }>("draws").then((r) => setDraws(r.items.filter((d) => d.draw).slice(0, 4))).catch(() => {});
   }, []);
   return (
-    <>
+    <div className="sorte">
       <SiteHeader />
       <main id="conteudo">
         <Hero campaigns={campaigns} />
@@ -259,6 +259,6 @@ export default function Landing() {
         <Faq />
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

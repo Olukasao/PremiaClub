@@ -51,3 +51,18 @@ Um único momento orquestrado por tela: o bilhete na home e a revelação no Liv
 - Português, voz ativa, botões que dizem o que acontece ("Revisar pedido", "Apresentar de novo").
 - O que é fictício é dito na própria tela ("R$ 10,00 fictícios", "Laboratório de experiência: nada aqui é real").
 - A faixa "Sandbox privado" aparece em todas as páginas, inclusive no Live.
+
+## Tema "Dia de sorte" (site público, 10/12)
+
+Pedido do dono: o site público deve despertar vontade de participar. Vale só dentro de `.sorte` (início, rifas, sorteios, ganhadores, sobre, campanha, documentos); painel, carteira e login continuam no tema escuro.
+
+| Papel | Cor |
+| --- | --- |
+| Fundo | `#F6F8FF` (seções alternadas `#EAF0FF`, cartões `#FFFFFF`) |
+| Estrutura e faixas (topo das páginas, rodapé, canhoto do bilhete) | Azul royal `#2341E0` / `#1729A6` |
+| Ação (botões) e números da sorte | Amarelo-sol `#FFD23F`, texto `#0D1A4A` |
+| Texto | `#0D1A4A`, apoio `#4B5A86` |
+
+- O número da sorte aparece sempre como selo amarelo sobre azul: é o motivo que se repete.
+- O amarelo é só para ação e número; texto amarelo sobre branco não passa em contraste.
+- Continua proibido: vermelho de urgência, contagem regressiva, pisca-pisca, visual de cassino.

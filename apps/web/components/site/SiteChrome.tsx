@@ -64,7 +64,7 @@ export function SiteFooter() {
 /** Moldura das páginas internas do site público: título curto + texto de apoio. */
 export function PublicPage({ title, intro, children }: { title: string; intro?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <>
+    <div className="sorte">
       <SiteHeader />
       <main id="conteudo">
         <section className="page-hero">
@@ -76,6 +76,6 @@ export function PublicPage({ title, intro, children }: { title: string; intro?: 
         {children}
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

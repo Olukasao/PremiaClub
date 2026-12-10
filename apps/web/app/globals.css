@@ -444,4 +444,102 @@ button { font: inherit; color: inherit; }
 .about-principles h3 { font-weight: 600; letter-spacing: -.015em; }
 .about-slogan { font-size: clamp(1.6rem, 3.4vw, 2.6rem); font-weight: 620; letter-spacing: -.035em; line-height: 1.15; max-width: 22ch; text-wrap: balance; }
 @media (max-width: 860px) { .about-grid { grid-template-columns: minmax(0, 1fr); } .about-principles li { grid-template-columns: minmax(0, 1fr); gap: .4rem; } }
+
+/* ===================================================================
+   Tema "Dia de sorte" — só no site público (wrapper .sorte).
+   Fundo claro, azul royal para estrutura, amarelo-sol só para ação e números da sorte.
+   Sem vermelho, sem pisca-pisca, sem urgência: alegre, não cassino.
+   =================================================================== */
+body:has(.sorte) { background: #F6F8FF; }
+.sorte {
+  --sun: #FFD23F; --sun-hover: #FFC61A; --royal: #2341E0; --royal-deep: #1729A6; --navy: #0D1A4A;
+  --bg: #F6F8FF; --surface: #FFFFFF; --surface-2: #EAF0FF; --text: var(--navy); --text-dim: #4B5A86;
+  --paper: var(--navy); --mist: #4B5A86; --ink: var(--navy); --night: #EAF0FF;
+  --gold: var(--sun); --gold-deep: var(--royal); --volt: var(--royal);
+  --line: rgb(35 65 224 / .12); --line-strong: rgb(35 65 224 / .26);
+  --ok: #0E7C55; --warn: #A15C00; --bad: #C2362C;
+  color-scheme: light; background: var(--bg); color: var(--text); min-height: calc(100svh - 2rem);
+}
+.sorte ::selection { background: var(--sun); color: var(--navy); }
+.sorte :focus-visible { outline-color: var(--royal); }
+
+/* Faixas azuis: topo das páginas e rodapé. Variáveis "sobre azul". */
+.sorte .hero, .sorte .page-hero, .sorte .footer {
+  --text: #FFFFFF; --text-dim: #D5DDFF; --paper: #FFFFFF; --mist: #D5DDFF;
+  --line: rgb(255 255 255 / .18); --line-strong: rgb(255 255 255 / .4);
+  color: var(--text);
+}
+.sorte .hero :focus-visible, .sorte .page-hero :focus-visible, .sorte .footer :focus-visible { outline-color: var(--sun); }
+.sorte .hero { background: radial-gradient(55% 75% at 78% 45%, rgb(255 210 63 / .22), transparent 70%), radial-gradient(70% 90% at 10% 110%, rgb(23 41 166 / .9), transparent 70%), var(--royal); }
+.sorte .page-hero { background: radial-gradient(45% 140% at 90% 0%, rgb(255 210 63 / .2), transparent 70%), var(--royal); border-bottom: 0; }
+.sorte .footer { background: var(--royal-deep); border-top: 0; }
+.sorte .footer-col a:hover { color: var(--sun); }
+.sorte .hero-kicker { color: var(--sun); }
+.sorte .hero-facts div:first-child dd { color: var(--sun); }
+.sorte .hero .btn-ghost, .sorte .page-hero .btn-ghost { color: #fff; border-color: rgb(255 255 255 / .5); }
+.sorte .hero .btn-ghost:hover { background: rgb(255 255 255 / .1); border-color: #fff; }
+
+/* Cabeçalho claro */
+.sorte .site-header { background: rgb(255 255 255 / .92); backdrop-filter: blur(12px) saturate(1.2); border-bottom-color: var(--line); }
+.sorte .site-header nav a { color: var(--text-dim); }
+.sorte .site-header nav a:hover, .sorte .site-nav a[aria-current="page"] { color: var(--navy); }
+.sorte .site-nav a[aria-current="page"]::after { background: var(--royal); height: 3px; }
+.sorte .site-nav-mobile a[aria-current="page"] { color: var(--royal); }
+
+/* Ação = amarelo-sol (texto azul-marinho para contraste) */
+.sorte .btn-gold { background: var(--sun); color: var(--navy); font-weight: 620; box-shadow: 0 1px 0 rgb(13 26 74 / .12), inset 0 -2px 0 rgb(13 26 74 / .08); }
+.sorte .btn-gold:hover { background: var(--sun-hover); }
+.sorte .btn-ghost:hover { border-color: var(--royal); }
+
+/* Superfícies brancas sobre o fundo claro */
+.sorte .section-alt { background: var(--surface-2); }
+.sorte .feature, .sorte .result, .sorte .partner-card, .sorte .panel { background: var(--surface); border-color: var(--line); }
+.sorte .feature-art { background: linear-gradient(160deg, #EAF0FF, #DCE5FF); }
+.sorte .shelf-row:hover .h3 { color: var(--royal); }
+.sorte .how-n { -webkit-text-stroke: 1.5px var(--royal); }
+.sorte .b2b-list li::before { background: var(--royal); height: 2px; }
+.sorte .partner-flow li::before { background: var(--surface); border-color: var(--royal); }
+.sorte .wallet-stack span { background: var(--royal); border-color: rgb(255 210 63 / .5); }
+.sorte .skeleton { background: linear-gradient(90deg, #E6ECFF 0%, #F3F6FF 50%, #E6ECFF 100%); background-size: 200% 100%; }
+.sorte .input:focus, .sorte .select:focus, .sorte .textarea:focus { box-shadow: 0 0 0 3px rgb(35 65 224 / .18); }
+.sorte .page-note { background: var(--surface); border: 1px solid var(--line-strong); border-left: 4px solid var(--royal); }
+.sorte .page-note svg { color: var(--royal); }
+
+/* Número da sorte: selo amarelo sobre azul (o motivo que se repete no site) */
+.sorte .result-num, .sorte .winner-num {
+  display: inline-block; justify-self: start; padding: .2rem .55rem; border-radius: 8px;
+  background: var(--royal); color: var(--sun); font-weight: 660; letter-spacing: .01em; line-height: 1.2;
+}
+.sorte .result-num { font-size: 1.05rem; }
+.sorte .result-list li { grid-template-columns: 7rem 1fr auto; align-items: center; }
+@media (max-width: 560px) { .sorte .result-list li { grid-template-columns: 6.25rem 1fr; } }
+
+/* Bilhete de campanha: corpo branco + canhoto azul com números amarelos */
+.sorte .camp-ticket { background: var(--surface); border-color: var(--line); box-shadow: 0 1px 2px rgb(13 26 74 / .05); }
+.sorte .camp-ticket:hover { border-color: var(--royal); transform: translateY(-2px); }
+.sorte .camp-ticket:focus-within { outline-color: var(--royal); }
+.sorte .camp-ticket-body img { width: 7.25rem; height: 7.25rem; background: linear-gradient(160deg, #EAF0FF, #DCE5FF); }
+.sorte .camp-ticket-body { grid-template-columns: 7.25rem minmax(0, 1fr); }
+.sorte .camp-ticket-stub { background: var(--royal); color: #fff; border-left-color: rgb(255 255 255 / .55); border-radius: 0 13px 13px 0; }
+.sorte .camp-ticket-stub dt { color: #D5DDFF; }
+.sorte .camp-ticket-stub dd { color: var(--sun); font-size: 1.05rem; }
+.sorte .camp-ticket-stub::before, .sorte .camp-ticket-stub::after { background: var(--bg); border-color: var(--line); }
+.sorte .camp-ticket-prize b { color: var(--royal); }
+@media (max-width: 560px) {
+  .sorte .camp-ticket-body { grid-template-columns: 5rem minmax(0, 1fr); }
+  .sorte .camp-ticket-body img { width: 5rem; height: 5rem; }
+  .sorte .camp-ticket-stub { border-radius: 0 0 13px 13px; border-top-color: rgb(255 255 255 / .55); }
+}
+
+/* Filtros e linha do tempo */
+.sorte .filter-row button { background: var(--surface); }
+.sorte .filter-row button[aria-pressed="true"] { background: var(--royal); border-color: var(--royal); color: #fff; }
+.sorte .draw-item::before { background: var(--bg); border-color: var(--line-strong); }
+.sorte .draw-item[data-done="true"]::before { background: var(--sun); border-color: var(--royal); }
+.sorte .draw-item[data-next="true"]::before { border-color: var(--royal); box-shadow: 0 0 0 4px rgb(35 65 224 / .18); }
+.sorte .table tbody tr:hover { background: rgb(35 65 224 / .04); }
+
+.sorte .status[data-tone="gold"] { color: var(--royal); }
+.sorte .status[data-tone="volt"] { color: var(--royal); }
+@media (prefers-reduced-motion: reduce) { .sorte .camp-ticket:hover { transform: none; } }
 } /* fim @layer components */

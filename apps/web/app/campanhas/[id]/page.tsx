@@ -23,7 +23,7 @@ export default function CampaignPublic({ params }: { params: Promise<{ id: strin
   const canSignIn = useCanSignIn();
   const c = data?.campaign;
   return (
-    <>
+    <div className="sorte">
       <SiteHeader />
       <main id="conteudo" className="wrap pb-24 pt-10">
         <Link href="/rifas" className="small hover:underline">Todas as campanhas</Link>
@@ -71,6 +71,6 @@ export default function CampaignPublic({ params }: { params: Promise<{ id: strin
         )}
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

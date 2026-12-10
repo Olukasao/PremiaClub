@@ -37,7 +37,7 @@ export default function Ganhadores() {
                   <tbody>
                     {items.map((w) => (
                       <tr key={`${w.campaignId}-${w.position}`}>
-                        <td className="winner-num">{lucky(w.luckyNumber)}</td><td>{w.winnerAlias}</td><td>{w.city || "—"}</td><td>{w.prize || `${w.position}º prêmio`}</td>
+                        <td><span className="winner-num">{lucky(w.luckyNumber)}</span></td><td>{w.winnerAlias}</td><td>{w.city || "—"}</td><td>{w.prize || `${w.position}º prêmio`}</td>
                         <td><Link href={`/campanhas/${w.campaignId}`} className="hover:underline">{w.campaign}</Link><span className="small block">{w.partner}</span></td><td className="whitespace-nowrap">{fmtDate(w.executedAt)}</td>
                       </tr>
                     ))}
