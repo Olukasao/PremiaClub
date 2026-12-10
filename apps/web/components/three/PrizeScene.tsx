@@ -301,8 +301,8 @@ function Stage({ index, reduced, pointer, models }: { index: number; reduced: bo
         g.visible = e > 0.001;
         g.scale.setScalar(base * lerp(0.2, 1, reduced ? 1 : easeOutBack(clamp01((p - 0.28) / 0.72))));
         const idle = reduced ? 0 : Math.sin(now * 0.45) * (SWAY[it.key] ?? 0.5);
-        g.rotation.y = lerp(-2.4, 0, e) + idle + px * 0.35;
-        g.rotation.x = lerp(0.4, 0, e) + py * -0.15;
+        g.rotation.y = lerp(-2.4, 0, e) + idle + px * 0.2;
+        g.rotation.x = lerp(0.4, 0, e) + py * -0.1;
         g.position.set(0, lerp(-1.1, 0, e) + (reduced ? 0 : Math.sin(now * 0.9) * 0.06), lerp(-1.2, 0, e));
       } else if (i === st.current.prev && p < 0.5) {
         const e = easeInCubic(p / 0.5);
@@ -331,12 +331,36 @@ function Stage({ index, reduced, pointer, models }: { index: number; reduced: bo
   );
 }
 
+/**
+ * Câmera da vitrine, no estilo do globo da home da AcessaNet: entra de cima com um zoom suave
+ * (2,4 s, easeOutQuart), depois flutua devagar e acompanha o mouse com atraso.
+ */
+function Rig({ reduced, pointer, root }: { reduced: boolean; pointer: React.RefObject<{ x: number; y: number }>; root: React.RefObject<THREE.Group | null> }) {
+  const st = useRef({ intro: reduced ? 1 : 0, x: 0, y: 0 });
+  useFrame((s, dt) => {
+    const c = st.current, t = s.clock.elapsedTime;
+    c.intro = Math.min(1, c.intro + Math.min(dt, 0.05) / 2.4);
+    const k = 1 - Math.pow(1 - c.intro, 4);
+    const tx = reduced ? 0 : pointer.current?.x ?? 0, ty = reduced ? 0 : pointer.current?.y ?? 0;
+    c.x += (tx - c.x) * 0.04; c.y += (ty - c.y) * 0.04;
+    const drift = reduced ? 0 : 1;
+    s.camera.position.set(
+      Math.sin(t * 0.1) * 0.22 * drift + c.x * 0.45,
+      0.15 + Math.cos(t * 0.08) * 0.12 * drift - c.y * 0.3 + (1 - k) * 1.6,
+      lerp(7.6, 4.9, k),
+    );
+    s.camera.lookAt(0, -0.05, 0);
+    if (root.current) root.current.scale.setScalar(1.3 * (0.82 + 0.18 * k)); // vitrine grande, como o globo da AcessaNet
+  });
+  return null;
+}
+
 function Sparkles({ count, reduced, index }: { count: number; reduced: boolean; index: number }) {
   const pts = useRef<THREE.Points>(null);
   const kick = useRef(0);
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry(); const p = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, r = 0.6 + Math.random() * 1.6; p[i * 3] = Math.cos(a) * r; p[i * 3 + 1] = (Math.random() - 0.5) * 3.4; p[i * 3 + 2] = Math.sin(a) * r * 0.6 - 0.4; }
+    for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, r = 0.7 + Math.random() * 2.3; p[i * 3] = Math.cos(a) * r; p[i * 3 + 1] = (Math.random() - 0.5) * 4; p[i * 3 + 2] = Math.sin(a) * r * 0.6 - 0.4; }
     g.setAttribute("position", new THREE.BufferAttribute(p, 3)); return g;
   }, [count]);
   const mat = useMemo(() => new THREE.PointsMaterial({ color: SUN, size: 0.03, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }), []);
@@ -346,7 +370,7 @@ function Sparkles({ count, reduced, index }: { count: number; reduced: boolean; 
     kick.current = Math.max(0, kick.current - dt * 0.9);
     pts.current.rotation.y += dt * (0.05 + kick.current * 0.8);
     const pos = geo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < count; i++) { let y = pos.getY(i) + dt * (0.12 + kick.current * 1.2) * (0.4 + (i % 5) / 5); if (y > 1.7) y = -1.7; pos.setY(i, y); }
+    for (let i = 0; i < count; i++) { let y = pos.getY(i) + dt * (0.12 + kick.current * 1.2) * (0.4 + (i % 5) / 5); if (y > 2) y = -2; pos.setY(i, y); }
     pos.needsUpdate = true;
     mat.size = 0.03 + kick.current * 0.025;
   });
@@ -374,6 +398,7 @@ function Lights() {
 export default function PrizeScene({ index, models }: { index: number; models: Record<string, string> }) {
   const wrap = useRef<HTMLDivElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
+  const root = useRef<THREE.Group>(null);
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
   const low = useMemo(() => typeof navigator !== "undefined" && ((navigator.hardwareConcurrency ?? 8) <= 4 || matchMedia("(max-width: 760px)").matches), []);
@@ -391,12 +416,15 @@ export default function PrizeScene({ index, models }: { index: number; models: R
       <Canvas
         frameloop={!visible ? "never" : "always"}
         dpr={low ? [1, 1.25] : [1, 1.75]}
-        camera={{ position: [0, 0, 6.5], fov: 34 }}
+        camera={{ position: [0, 1.6, 8.2], fov: 34 }}
         gl={{ antialias: !low, alpha: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, outputColorSpace: THREE.SRGBColorSpace, toneMappingExposure: 0.9 }}
       >
         <Lights />
-        <Stage index={index} reduced={reduced} pointer={pointer} models={models} />
-        <Sparkles count={low ? 70 : 160} reduced={reduced} index={index} />
+        <Rig reduced={reduced} pointer={pointer} root={root} />
+        <group ref={root}>
+          <Stage index={index} reduced={reduced} pointer={pointer} models={models} />
+          <Sparkles count={low ? 90 : 220} reduced={reduced} index={index} />
+        </group>
       </Canvas>
     </div>
   );

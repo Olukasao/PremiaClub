@@ -569,4 +569,21 @@ body:has(.sorte) { background: #F6F8FF; }
 @media (max-width: 1023px) { .hero-visual:has(.showcase-3d) { height: 460px; } }
 @media (max-width: 560px) { .hero-visual:has(.showcase-3d) { height: 420px; } .showcase-caption { flex-direction: column; align-items: flex-start; } }
 @media (prefers-reduced-motion: reduce) { .showcase-text { animation: none; } .showcase-dots span[data-run]::after { animation: none; } }
+
+/* Vitrine grande, no estilo do globo da home da AcessaNet: no computador o 3D ocupa a metade direita
+   do topo e vaza pela borda; o texto fica à esquerda e entra em sequência junto com a câmera. */
+@media (min-width: 1024px) {
+  .hero-grid:has(.showcase-3d) { grid-template-columns: minmax(0, 35rem); }
+  .hero-visual:has(.showcase-3d) { position: absolute; z-index: 0; top: 0; bottom: 0; right: -9vw; width: min(66vw, 1120px); height: auto; }
+  .hero-visual .showcase-3d { padding-block: 1.5rem 2.25rem; }
+  .hero-visual .showcase-stage {
+    -webkit-mask-image: radial-gradient(ellipse 52% 54% at 50% 50%, #000 58%, transparent 100%);
+            mask-image: radial-gradient(ellipse 52% 54% at 50% 50%, #000 58%, transparent 100%); }
+  .hero-visual .showcase-caption, .hero-visual .showcase-disclaimer { padding-inline: 18% calc(9vw + 2rem); }
+}
+.hero-visual .showcase-stage { animation: hero-stage-in 1.8s var(--ease-out) both; }
+.hero-in { animation: hero-rise .9s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+@keyframes hero-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
+@keyframes hero-stage-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero-in, .hero-visual .showcase-stage { animation: none; } }
 } /* fim @layer components */

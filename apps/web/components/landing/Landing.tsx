@@ -13,17 +13,17 @@ function Hero({ campaigns }: { campaigns: Campaign[] }) {
     <section className="hero" aria-labelledby="hero-title">
       <div className="wrap hero-grid">
         <div className="hero-copy">
-          <p className="small hero-kicker">Ambiente privado de demonstração</p>
-          <h1 id="hero-title" className="display">O extraordinário começa com uma oportunidade.</h1>
-          <p className="lede mt-6">Uma nova experiência em premiações, recompensas e benefícios exclusivos — com números da sorte emitidos por regras públicas e apurações registradas.</p>
-          <div className="mt-9 flex flex-wrap gap-3">
+          <p className="small hero-kicker hero-in" style={{ "--i": 0 } as React.CSSProperties}>Ambiente privado de demonstração</p>
+          <h1 id="hero-title" className="display hero-in" style={{ "--i": 1 } as React.CSSProperties}>Pagou em dia, ganhou número da sorte.</h1>
+          <p className="lede mt-6 hero-in" style={{ "--i": 2 } as React.CSSProperties}>Cada fatura paga até o vencimento vira um número para concorrer a PlayStation 5, iPhone, internet de 800 Mega e até mensalidade paga. As regras são públicas e o resultado fica registrado para qualquer pessoa conferir.</p>
+          <div className="mt-9 flex flex-wrap gap-3 hero-in" style={{ "--i": 3 } as React.CSSProperties}>
             <a href="#campanhas" className="btn btn-gold">Ver os prêmios</a>
-            <a href="#como-funciona" className="btn btn-ghost">Entender como funciona</a>
+            <a href="#como-funciona" className="btn btn-ghost">Como funciona</a>
           </div>
-          <dl className="hero-facts">
+          <dl className="hero-facts hero-in" style={{ "--i": 4 } as React.CSSProperties}>
             <div><dt>Campanhas abertas</dt><dd className="tabular">{active || "—"}</dd></div>
-            <div><dt>Apuração</dt><dd>Snapshot congelado e hash SHA-256</dd></div>
-            <div><dt>Regulamento</dt><dd>Versionado, com histórico</dd></div>
+            <div><dt>Sorteio</dt><dd>Lista de números travada antes de sortear</dd></div>
+            <div><dt>Regulamento</dt><dd>Público, com cada versão guardada</dd></div>
           </dl>
         </div>
         <div className="hero-visual"><HeroShowcase /></div>
