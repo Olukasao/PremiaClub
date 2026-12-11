@@ -1,6 +1,18 @@
 # Integração com a Acessanet
 
-## Estado: só demonstração
+## Estado: teste local com dados reais (desde 11/12/2026)
+
+Autorizado pelo dono em 11/12/2026, só nesta máquina:
+
+- **Quem lê o SGP é a Acessanet, não a PremiaClub.** Uma rotina do servidor da Central do Assinante lê as faturas pagas e **empurra** para cá, assinado, o cadastro do cliente e o evento de pagamento. A API daqui continua sem nenhuma chamada de rede de saída.
+- **Empresa e campanha próprias:** `AcessaNet` (slug `acessanet`) e a campanha "Clube de Vantagens AcessaNet" (faturas de nov/dez de 2026 pagas até o vencimento valem 1 número). Ficam separadas da "Acessanet (demonstração)" e dos clientes sintéticos. Criadas por `npm -w @premiaclub/api run setup:acessanet`, que grava a chave em `.data/acessanet-partner.json` (600).
+- **Sem dado pessoal aqui:** o cliente chega só como `externalCustomerId` (HMAC do documento, calculado do lado da Acessanet). O participante fica com o apelido "Cliente AcessaNet", sem `participant_pii`, e com `is_synthetic = 0` (migration 005). Os bilhetes continuam `is_sandbox = 1`.
+- **Rotas novas do parceiro** (mesma assinatura HMAC das payment-events, escopo próprio, corpo `.strict()` com `nonce` aleatório contra replay):
+  - `POST /api/v1/integrations/partners/customers` (`customers:write`): `{ externalCustomerId, nonce }`, cadastra uma vez;
+  - `POST /api/v1/integrations/partners/customer-tickets` (`tickets:read`): `{ externalCustomerId, nonce }`, devolve os bilhetes do cliente e as campanhas da empresa. A Central consulta servidor a servidor; o navegador nunca fala com esta API.
+- Testes: `apps/api/test/partner-customers.test.ts`.
+
+## Estado anterior: só demonstração
 
 Nesta versão **não existe integração real** com a Acessanet:
 

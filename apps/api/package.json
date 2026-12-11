@@ -9,6 +9,7 @@
     "worker": "tsx --env-file=../../.env.local src/worker.ts",
     "migrate": "tsx --env-file=../../.env.local src/db/migrate.ts",
     "admin:create": "tsx --env-file=../../.env.local src/cli/create-admin.ts",
+    "setup:acessanet": "tsx --env-file=../../.env.local src/cli/setup-acessanet.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },

@@ -18,7 +18,7 @@ const partnerLimiter = new RateLimiter(600, 200); // por chave: rajada 600, 200/
 
 /* --------------------------- Autenticação do parceiro --------------------------- */
 
-export async function authenticatePartner(db: Pool, cfg: AppConfig, req: FastifyRequest & { rawBody?: string }) {
+export async function authenticatePartner(db: Pool, cfg: AppConfig, req: FastifyRequest & { rawBody?: string }, scope = "payment_events:write") {
   const key = String(req.headers["x-pc-key"] ?? "");
   const ts = String(req.headers["x-pc-timestamp"] ?? "");
   const sig = String(req.headers["x-pc-signature"] ?? "").toLowerCase();
@@ -35,7 +35,7 @@ export async function authenticatePartner(db: Pool, cfg: AppConfig, req: Fastify
   const k = r[0];
   if (!k) throw await fail("key");
   const scopes: string[] = typeof k.scopes === "string" ? JSON.parse(k.scopes) : k.scopes;
-  if (!scopes.includes("payment_events:write")) throw await fail("scope", k.tenant_id);
+  if (!scopes.includes(scope)) throw await fail("scope", k.tenant_id);
   if (Math.abs(Math.floor(Date.now() / 1000) - Number(ts)) > SIGNATURE_TOLERANCE_S) throw await fail("timestamp", k.tenant_id);
   const expected = hmac(decrypt(cfg.dataKey, k.hmac_secret_enc), `${ts}.${req.rawBody}`);
   if (!safeEqualHex(expected, sig)) throw await fail("signature", k.tenant_id);

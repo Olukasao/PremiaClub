@@ -334,7 +334,7 @@ export function adminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
   });
 }
 
-export async function createPartnerKey(db: Pool, cfg: AppConfig, tenantId: string, actorId: string | null, rotateFrom?: string) {
+export async function createPartnerKey(db: Pool, cfg: AppConfig, tenantId: string, actorId: string | null, rotateFrom?: string, scopes: string[] = ["payment_events:write"]) {
   const id = uuid();
   const publicKey = `pk_sbx_${token(18)}`;
   const secret = `whsec_sbx_${token(32)}`;
@@ -345,7 +345,7 @@ export async function createPartnerKey(db: Pool, cfg: AppConfig, tenantId: strin
       await tx.query("UPDATE partner_api_keys SET revoked_at = NOW(3) WHERE id=?", [rotateFrom]);
     }
     await tx.query("INSERT INTO partner_api_keys (id, tenant_id, key_prefix, key_hash, hmac_secret_enc, scopes, rotated_from) VALUES (?,?,?,?,?,?,?)",
-      [id, tenantId, publicKey.slice(0, 14), sha256(publicKey), encrypt(cfg.dataKey, secret), JSON.stringify(["payment_events:write"]), rotateFrom ?? null]);
+      [id, tenantId, publicKey.slice(0, 14), sha256(publicKey), encrypt(cfg.dataKey, secret), JSON.stringify(scopes), rotateFrom ?? null]);
     await audit(tx, cfg.auditChainKey, { tenantId, actorId, actorKind: actorId ? "user" : "system", action: rotateFrom ? "integration.key_rotated" : "integration.key_created", targetType: "api_key", targetId: id });
   });
   return { id, publicKey, secret };

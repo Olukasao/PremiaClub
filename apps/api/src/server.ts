@@ -13,6 +13,7 @@ import { participantRoutes } from "./modules/participant.js";
 import { orderRoutes } from "./modules/orders.js";
 import { labRoutes } from "./modules/lab.js";
 import { paymentEventRoutes } from "./modules/integrations/payment-events.js";
+import { partnerCustomerRoutes } from "./modules/integrations/partner-customers.js";
 import { publicRoutes } from "./modules/public.js";
 import { extraRoutes } from "./modules/extras.js";
 import { fileURLToPath } from "node:url";
@@ -85,6 +86,7 @@ export async function buildApp(cfg: AppConfig = loadConfig(), db: Db = createPoo
   orderRoutes(app, db, cfg);
   labRoutes(app, db, cfg);
   paymentEventRoutes(app, db, cfg);
+  partnerCustomerRoutes(app, db, cfg);
   publicRoutes(app, db, cfg);
   extraRoutes(app, db, cfg);
   app.addHook("onClose", async () => { await db.end(); });
