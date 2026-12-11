@@ -100,3 +100,21 @@ describe("missões do parceiro", () => {
     expect((await call("/complete", keyA, { externalCustomerId: "an_m3", missionKey: "x-y", tickets: 6 })).status).toBe(400);
   });
 });
+
+describe("painel do parceiro", () => {
+  it("devolve participantes, números por origem, missões e indicações com o protocolo do pedido", async () => {
+    const { body } = await call("", keyA, { externalCustomerId: "an_m1" });
+    const r = await call("/referral", keyA, { referralCode: body.referralCode, contractRef: "9100", leadRef: "AC-2026-0001", tickets: 5 });
+    expect(r.status).toBe(200);
+    expect((await call("/referral", keyA, { referralCode: body.referralCode, contractRef: "9101", leadRef: "AC-2026-0001", tickets: 5 })).body.error).toBe("lead_already_used");
+    const s = await call("/stats", keyA, {});
+    expect(s.status).toBe(200);
+    expect(s.body.participantes).toBeGreaterThan(0);
+    expect(s.body.numeros.missoes).toBeGreaterThan(0);
+    expect(s.body.missoes["avaliacao-google"].feitas).toBe(1);
+    expect(s.body.missoes.indicacao.feitas).toBeGreaterThanOrEqual(2);
+    expect(s.body.indicacoes.find((x: any) => x.pedido === "AC-2026-0001")).toMatchObject({ contrato: "9100", numeros: 5 });
+    const sb = await call("/stats", keyB, {});
+    expect(sb.body.indicacoes).toEqual([]);
+  });
+});

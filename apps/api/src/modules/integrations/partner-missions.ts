@@ -41,9 +41,11 @@ const ReferralBody = z.object({
   referralCode: z.string().regex(/^[A-Za-z0-9-]{8,12}$/),
   contractRef: z.string().regex(/^[A-Za-z0-9._-]{1,40}$/),
   referredCustomerId: extId.optional(),
+  leadRef: z.string().regex(/^[A-Za-z0-9._-]{1,40}$/).optional(),
   tickets: z.number().int().min(1).max(5),
   nonce,
 }).strict();
+const StatsBody = z.object({ nonce }).strict();
 
 async function participantOf(db: Pool | PoolConnection, tenantId: string, ext: string): Promise<string | null> {
   const [r] = await db.query<any[]>("SELECT participant_id FROM partner_customer_links WHERE tenant_id = ? AND external_customer_id = ?", [tenantId, ext]);
@@ -158,10 +160,11 @@ export function partnerMissionRoutes(app: FastifyInstance, db: Pool, cfg: AppCon
     const id = uuid();
     const campaignId = await withTx(db, (tx) => openCampaign(tx, tenantId));
     try {
-      await db.query("INSERT INTO referrals (id, tenant_id, campaign_id, referrer_participant_id, referred_contract_ref, status, created_by, decided_at) VALUES (?,?,?,?,?, 'confirmed', ?, CURRENT_TIMESTAMP(3))",
-        [id, tenantId, campaignId, referrer, b.data.contractRef, tenantId]);
+      await db.query("INSERT INTO referrals (id, tenant_id, campaign_id, referrer_participant_id, referred_contract_ref, lead_ref, status, created_by, decided_at) VALUES (?,?,?,?,?,?, 'confirmed', ?, CURRENT_TIMESTAMP(3))",
+        [id, tenantId, campaignId, referrer, b.data.contractRef, b.data.leadRef ?? null, tenantId]);
     } catch (e) {
       if (isDup(e, "uq_referral_contract")) throw new AppError(409, "already_referred", "Este contrato já foi indicado por alguém.");
+      if (isDup(e, "uq_referral_lead")) throw new AppError(409, "lead_already_used", "Este pedido já teve a indicação confirmada.");
       throw e;
     }
     try {
@@ -171,5 +174,36 @@ export function partnerMissionRoutes(app: FastifyInstance, db: Pool, cfg: AppCon
       await db.query("DELETE FROM referrals WHERE id = ?", [id]); // sem números emitidos, a indicação não fica confirmada
       throw e;
     }
+  });
+
+  /** Números do Clube para o painel do parceiro: participantes, números por origem, missões e indicações. Sem nome nem CPF. */
+  app.post("/api/v1/integrations/partners/missions/stats", opts, async (req) => {
+    const { tenantId } = await authenticatePartner(db, cfg, req as any, SCOPE);
+    if (!StatsBody.safeParse(req.body).success) throw new AppError(400, "invalid_stats", "Pedido inválido.");
+    const [[part]] = (await db.query<any[]>(
+      `SELECT COUNT(DISTINCT t.participant_id) k FROM tickets t JOIN partner_customer_links l ON l.participant_id = t.participant_id AND l.tenant_id = ?
+        WHERE t.tenant_id = ? AND t.status = 'valid'`, [tenantId, tenantId])) as any;
+    const [bySource] = await db.query<any[]>("SELECT source, COUNT(*) k FROM tickets WHERE tenant_id = ? AND status = 'valid' GROUP BY source", [tenantId]);
+    const [missions] = await db.query<any[]>(
+      `SELECT CASE WHEN mission_key LIKE 'indicacao:%' THEN 'indicacao' ELSE mission_key END k, status, COUNT(*) n, COUNT(DISTINCT participant_id) p
+         FROM participant_missions WHERE tenant_id = ? GROUP BY k, status`, [tenantId]);
+    const [refs] = await db.query<any[]>(
+      `SELECT f.referred_contract_ref, f.lead_ref, f.created_at, rc.code, m.tickets_granted
+         FROM referrals f LEFT JOIN referral_codes rc ON rc.participant_id = f.referrer_participant_id
+         LEFT JOIN participant_missions m ON m.tenant_id = f.tenant_id AND m.participant_id = f.referrer_participant_id AND m.mission_key = CONCAT('indicacao:', f.referred_contract_ref)
+        WHERE f.tenant_id = ? AND f.status = 'confirmed' ORDER BY f.created_at DESC LIMIT 200`, [tenantId]);
+    const porMissao: Record<string, { feitas: number; pendentes: number }> = {};
+    for (const m of missions) {
+      const r = (porMissao[m.k] ??= { feitas: 0, pendentes: 0 });
+      if (m.status === "done") r.feitas += Number(m.n);
+      else r.pendentes += Number(m.n);
+    }
+    const src = Object.fromEntries(bySource.map((x) => [x.source, Number(x.k)]));
+    return {
+      participantes: Number(part.k),
+      numeros: { pagamentoEmDia: src.partner_payment ?? 0, missoes: src.partner_mission ?? 0, total: Object.values(src).reduce((a: number, b) => a + Number(b), 0) },
+      missoes: porMissao,
+      indicacoes: refs.map((x) => ({ codigo: x.code, contrato: x.referred_contract_ref, pedido: x.lead_ref, numeros: Number(x.tickets_granted ?? 0), confirmadaEm: x.created_at })),
+    };
   });
 }
