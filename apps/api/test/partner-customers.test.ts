@@ -83,3 +83,32 @@ describe("clientes reais do parceiro", () => {
     expect(r.body.campaigns.length).toBeGreaterThan(0);
   });
 });
+
+describe("contagem de números por cliente (lembrete de sorteio)", () => {
+  const counts = (k: typeof keyA, campaignId: string, ids: string[]) => call("/api/v1/integrations/partners/ticket-counts", k, { campaignId, externalCustomerIds: ids, nonce: token(9) });
+
+  it("conta só os números válidos da campanha, só da própria empresa", async () => {
+    await upsert(keyA, "an_cnt");
+    for (const inv of ["cnt-1", "cnt-2"]) {
+      const ev = await post(ctx, A.key, paidEvent("an_cnt", inv));
+      await processPaymentEvent(ctx.db, ctx.cfg, ev.body.id);
+    }
+    // A empresa A já tem campanhas de outros testes: confere a que recebeu os números deste cliente.
+    const [rows] = await ctx.db.query<any[]>(
+      `SELECT t.campaign_id, COUNT(*) k FROM tickets t JOIN partner_customer_links l ON l.participant_id = t.participant_id
+        WHERE l.tenant_id = ? AND l.external_customer_id = 'an_cnt' AND t.status = 'valid' GROUP BY t.campaign_id`, [A.id]);
+    expect(rows.length).toBeGreaterThan(0);
+    const campA = rows[0].campaign_id as string;
+    const r = await counts(keyA, campA, ["an_cnt", "an_ninguem"]);
+    expect(r.status).toBe(200);
+    expect(r.body.counts).toEqual({ an_cnt: Number(rows[0].k) });
+    expect((await counts(keyB, campA, ["an_cnt"])).status).toBe(404);
+    expect((await counts(A.key, campA, ["an_cnt"])).status).toBe(401);
+  });
+
+  it("recusa lista vazia ou grande demais", async () => {
+    const campA = await campaign(ctx, A.id);
+    expect((await counts(keyA, campA, [])).status).toBe(400);
+    expect((await counts(keyA, campA, Array.from({ length: 501 }, (_, i) => `an_${i}`))).status).toBe(400);
+  });
+});

@@ -70,6 +70,24 @@ export async function partnerCustomerTickets(db: Pool, tenantId: string, externa
   };
 }
 
+// Contagem de números válidos por cliente numa campanha (lembrete de sorteio do parceiro). Até 500 clientes por chamada.
+const CountsBody = z.object({ campaignId: z.string().uuid(), externalCustomerIds: z.array(extId).min(1).max(500), nonce: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional() }).strict();
+
+export async function partnerTicketCounts(db: Pool, tenantId: string, campaignId: string, externalCustomerIds: string[]) {
+  const [c] = await db.query<any[]>("SELECT 1 FROM campaign_partners WHERE campaign_id = ? AND tenant_id = ?", [campaignId, tenantId]);
+  if (!c[0]) throw new AppError(404, "not_found", "Campanha não encontrada para este parceiro.");
+  const ids = [...new Set(externalCustomerIds)];
+  const [r] = await db.query<any[]>(
+    `SELECT l.external_customer_id ext, COUNT(t.id) k
+       FROM partner_customer_links l
+       JOIN tickets t ON t.participant_id = l.participant_id AND t.campaign_id = ? AND t.tenant_id = ? AND t.status = 'valid'
+      WHERE l.tenant_id = ? AND l.external_customer_id IN (${ids.map(() => "?").join(",")})
+      GROUP BY l.external_customer_id`,
+    [campaignId, tenantId, tenantId, ...ids],
+  );
+  return { counts: Object.fromEntries(r.map((x) => [x.ext, Number(x.k)])) as Record<string, number> };
+}
+
 export function partnerCustomerRoutes(app: FastifyInstance, db: Pool, cfg: AppConfig) {
   app.post("/api/v1/integrations/partners/customers", { bodyLimit: 4 * 1024, config: { csrfExempt: true } }, async (req) => {
     const { tenantId } = await authenticatePartner(db, cfg, req as any, "customers:write");
@@ -83,5 +101,12 @@ export function partnerCustomerRoutes(app: FastifyInstance, db: Pool, cfg: AppCo
     const b = CustomerBody.safeParse(req.body);
     if (!b.success) throw new AppError(400, "invalid_customer", "Cliente inválido.");
     return partnerCustomerTickets(db, tenantId, b.data.externalCustomerId);
+  });
+
+  app.post("/api/v1/integrations/partners/ticket-counts", { bodyLimit: 64 * 1024, config: { csrfExempt: true } }, async (req) => {
+    const { tenantId } = await authenticatePartner(db, cfg, req as any, "tickets:read");
+    const b = CountsBody.safeParse(req.body);
+    if (!b.success) throw new AppError(400, "invalid_counts", "Pedido inválido.");
+    return partnerTicketCounts(db, tenantId, b.data.campaignId, b.data.externalCustomerIds);
   });
 }
