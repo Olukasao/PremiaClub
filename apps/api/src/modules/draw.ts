@@ -35,7 +35,7 @@ export function canonicalSnapshot(campaignId: string, entries: { ordinal: number
  * Não existe parâmetro para escolher, excluir ou reordenar contemplados.
  */
 export const DrawEngine = {
-  async lockSnapshot(db: Pool, cfg: AppConfig, campaignId: string, actorId: string) {
+  async lockSnapshot(db: Pool, cfg: AppConfig, campaignId: string, actorId: string, actorKind: "user" | "integration" = "user") {
     return withTx(db, async (tx) => {
       const [c] = await tx.query<any[]>("SELECT id, tenant_id, state FROM campaigns WHERE id=? FOR UPDATE", [campaignId]);
       if (!c[0]) throw new AppError(404, "not_found", "Campanha não encontrada.");
@@ -52,13 +52,13 @@ export const DrawEngine = {
         await tx.query(`INSERT INTO draw_snapshot_entries (snapshot_id, ordinal, ticket_id, lucky_number) VALUES ${chunk.map(() => "(?,?,?,?)").join(",")}`,
           chunk.flatMap((e) => [snapId, e.ordinal, e.ticket_id, e.lucky_number]));
       }
-      await transitionInTx(tx, cfg, campaignId, "SNAPSHOT_LOCKED", actorId, "snapshot criado", { skipCompliance: true });
-      await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind: "user", action: "draw.snapshot_locked", targetType: "campaign", targetId: campaignId, detail: { entries: entries.length, sha256: hash } });
+      await transitionInTx(tx, cfg, campaignId, "SNAPSHOT_LOCKED", actorId, "snapshot criado", { skipCompliance: true, actorKind });
+      await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind, action: "draw.snapshot_locked", targetType: "campaign", targetId: campaignId, detail: { entries: entries.length, sha256: hash } });
       return { snapshotId: snapId, entries: entries.length, sha256: hash };
     });
   },
 
-  async execute(db: Pool, cfg: AppConfig, campaignId: string, actorId: string) {
+  async execute(db: Pool, cfg: AppConfig, campaignId: string, actorId: string, actorKind: "user" | "integration" = "user") {
     try {
       return await withTx(db, async (tx) => {
         const [c] = await tx.query<any[]>("SELECT id, tenant_id, state, winners_count, title FROM campaigns WHERE id=? FOR UPDATE", [campaignId]);
@@ -101,8 +101,8 @@ export const DrawEngine = {
         };
         const reportJson = JSON.stringify(report);
         await tx.query("INSERT INTO verification_records (id, draw_id, report, report_sha256) VALUES (?,?,?,?)", [uuid(), drawId, reportJson, sha256(reportJson)]);
-        await transitionInTx(tx, cfg, campaignId, "DRAWN", actorId, "apuração executada", { skipCompliance: true });
-        await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind: "user", action: "draw.executed", targetType: "campaign", targetId: campaignId, detail: { drawId, winners: k, reportSha256: sha256(reportJson) } });
+        await transitionInTx(tx, cfg, campaignId, "DRAWN", actorId, "apuração executada", { skipCompliance: true, actorKind });
+        await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind, action: "draw.executed", targetType: "campaign", targetId: campaignId, detail: { drawId, winners: k, reportSha256: sha256(reportJson) } });
         return { drawId, report, reportSha256: sha256(reportJson) };
       });
     } catch (e) {

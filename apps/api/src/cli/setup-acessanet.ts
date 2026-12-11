@@ -64,14 +64,14 @@ if (!c[0]) {
   console.log("Campanha já existe (início conferido: 01/10/2026).");
 }
 
-const SCOPES = ["payment_events:write", "customers:write", "tickets:read", "missions:write"];
+const SCOPES = ["payment_events:write", "customers:write", "tickets:read", "missions:write", "campaigns:manage"];
 if (!existsSync(keyFile)) {
   const k = await createPartnerKey(db, cfg, tenantId, null, undefined, SCOPES);
   mkdirSync(dirname(keyFile), { recursive: true });
   writeFileSync(keyFile, JSON.stringify({ publicKey: k.publicKey, secret: k.secret, tenant: SLUG }, null, 2) + "\n", { mode: 0o600 });
   console.log(`Chave do parceiro gravada em ${keyFile} (só o dono lê).`);
 } else {
-  // Chave já existente: garante os escopos novos (missões) sem trocar o segredo.
+  // Chave já existente: garante os escopos novos (missões, painel do parceiro) sem trocar o segredo.
   await db.query("UPDATE partner_api_keys SET scopes = ? WHERE tenant_id = ? AND revoked_at IS NULL", [JSON.stringify(SCOPES), tenantId]);
   console.log("Chave do parceiro já existe em .data/acessanet-partner.json (escopos conferidos).");
 }

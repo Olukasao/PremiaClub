@@ -60,7 +60,7 @@ export async function complianceGate(db: Pool | PoolConnection, campaignId: stri
 
 /* ============================ Transições ============================ */
 
-export async function transitionInTx(tx: PoolConnection, cfg: AppConfig, campaignId: string, to: CampaignState, actorId: string | null, reason: string, opts: { skipCompliance?: boolean } = {}) {
+export async function transitionInTx(tx: PoolConnection, cfg: AppConfig, campaignId: string, to: CampaignState, actorId: string | null, reason: string, opts: { skipCompliance?: boolean; actorKind?: "user" | "integration" } = {}) {
   const [c] = await tx.query<any[]>("SELECT id, tenant_id, state FROM campaigns WHERE id=? FOR UPDATE", [campaignId]);
   if (!c[0]) throw notFound("Campanha");
   const from = c[0].state as CampaignState;
@@ -81,7 +81,7 @@ export async function transitionInTx(tx: PoolConnection, cfg: AppConfig, campaig
   }
   await tx.query("UPDATE campaigns SET state=?, version=version+1 WHERE id=?", [to, campaignId]);
   await tx.query("INSERT INTO campaign_state_events (campaign_id, from_state, to_state, actor_id, reason) VALUES (?,?,?,?,?)", [campaignId, from, to, actorId, reason.slice(0, 300)]);
-  await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind: actorId ? "user" : "system", action: "campaign.transition", targetType: "campaign", targetId: campaignId, detail: { from, to, testTicketsCancelled } });
+  await audit(tx, cfg.auditChainKey, { tenantId: c[0].tenant_id, actorId, actorKind: opts.actorKind ?? (actorId ? "user" : "system"), action: "campaign.transition", targetType: "campaign", targetId: campaignId, detail: { from, to, testTicketsCancelled } });
   return { from, to, testTicketsCancelled };
 }
 
