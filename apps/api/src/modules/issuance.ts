@@ -8,7 +8,7 @@ export type IssueRequest = {
   campaignId: string;
   tenantId: string;            // parceiro que origina (vem da credencial/autorização, nunca do payload)
   participantId: string;
-  source: "partner_payment" | "sandbox_order" | "manual_grant";
+  source: "partner_payment" | "sandbox_order" | "manual_grant" | "partner_mission";
   sourceRef: string;           // id interno do evento/pedido
   ruleTag: string;
   count: number;
