@@ -21,6 +21,8 @@ const db = createPool(cfg.db, 2);
 
 const SLUG = "acessanet";
 const CAMPAIGN_SLUG = "clube-de-vantagens-acessanet";
+// Começa em 01/10: quem paga a fatura de novembro adiantado (em outubro) também ganha o número.
+const STARTS = "2026-10-01T00:00:00-03:00";
 
 let [t] = await db.query<any[]>("SELECT id FROM tenants WHERE slug = ?", [SLUG]);
 let tenantId: string = t[0]?.id;
@@ -39,7 +41,7 @@ if (!c[0]) {
     [id, tenantId, CAMPAIGN_SLUG, "Clube de Vantagens AcessaNet",
       "Cada fatura de novembro e dezembro paga até o vencimento vale um número da sorte.",
       "Campanha de teste com dados reais de pagamento da AcessaNet. Sem validade comercial.",
-      new Date("2026-11-01T00:00:00-03:00"), new Date("2026-12-31T23:59:59-03:00"), new Date("2027-01-15T20:00:00-03:00")],
+      new Date(STARTS), new Date("2026-12-31T23:59:59-03:00"), new Date("2027-01-15T20:00:00-03:00")],
   );
   await db.query("INSERT INTO campaign_partners (campaign_id, tenant_id, role, can_issue, can_view_participants) VALUES (?,?, 'owner', 1, 1)", [id, tenantId]);
   const prizes = [["Smart TV 50 polegadas", "/prizes/tv.svg", 279900], ["Videogame de última geração", "/prizes/console.svg", 449900], ["3 meses de internet grátis", "/prizes/ticket.svg", 38970]] as const;
@@ -57,7 +59,10 @@ if (!c[0]) {
   ].join("\n");
   await db.query("INSERT INTO campaign_regulations (id, campaign_id, version, body, sha256) VALUES (?,?,1,?,?)", [uuid(), id, body, sha256(body)]);
   console.log("Campanha Clube de Vantagens AcessaNet criada.");
-} else console.log("Campanha já existe.");
+} else {
+  await db.query("UPDATE campaigns SET starts_at = ? WHERE id = ? AND state = 'ACTIVE'", [new Date(STARTS), c[0].id]);
+  console.log("Campanha já existe (início conferido: 01/10/2026).");
+}
 
 if (!existsSync(keyFile)) {
   const k = await createPartnerKey(db, cfg, tenantId, null, undefined, ["payment_events:write", "customers:write", "tickets:read"]);
