@@ -324,6 +324,21 @@ export function partnerAdminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfi
     return { ok: true };
   });
 
+  /** Participantes de uma campanha (um por pessoa): contrato e números válidos. Sem nome nem CPF: quem sabe o nome é o SGP. Para exportar a lista. */
+  app.post(`${base}/campaigns/participants`, opts, async (req) => {
+    const { tenantId } = await auth(req);
+    const b = parse(z.object({ campaignId: id, nonce, por }).strict(), req.body);
+    const c = await ownCampaign(db, tenantId, b.campaignId);
+    const [rows] = await db.query<any[]>(
+      `SELECT MAX(t.external_contract_id) contract, COUNT(*) numeros, GROUP_CONCAT(t.lucky_number ORDER BY t.lucky_number SEPARATOR ' ') lista,
+              MIN(t.issued_at) primeiro, MAX(t.issued_at) ultimo
+         FROM tickets t WHERE t.tenant_id = ? AND t.campaign_id = ? AND t.status = 'valid'
+        GROUP BY t.participant_id ORDER BY MIN(t.issued_at) LIMIT 50000`,
+      [tenantId, c.id],
+    );
+    return { title: c.title, items: rows.map((r) => ({ contract: r.contract ?? null, numeros: Number(r.numeros), lista: String(r.lista ?? ""), primeiro: r.primeiro, ultimo: r.ultimo })) };
+  });
+
   app.post(`${base}/winners/delivery`, opts, async (req) => {
     const { tenantId, keyId } = await auth(req);
     const b = parse(DeliveryBody, req.body);

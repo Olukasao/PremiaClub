@@ -120,6 +120,11 @@ describe("painel do parceiro", () => {
     const p1 = pool.splice(12345 % 4, 1)[0];
     const p2 = pool.splice(67890 % 3, 1)[0];
     expect(c.winners.map((w: any) => w.luckyNumber)).toEqual([p1, p2]);
+    const part = await call("/campaigns/participants", keyA, { campaignId: id });
+    expect(part.status).toBe(200);
+    expect(part.body.items).toHaveLength(4);
+    expect(part.body.items[0]).toMatchObject({ numeros: 1 });
+    expect((await call("/campaigns/participants", keyB, { campaignId: id })).status).toBe(404);
   });
 
   it("marca e desmarca a entrega; ganhador de outra empresa dá 404", async () => {
