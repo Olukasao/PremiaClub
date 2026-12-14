@@ -56,7 +56,12 @@ const PrizeBody = z.object({
 const PrizeRemoveBody = z.object({ campaignId: id, position: z.number().int().min(1).max(20), nonce, por }).strict();
 const RegulationBody = z.object({ campaignId: id, body: z.string().min(50).max(200_000), nonce, por }).strict();
 export const ACTIONS = ["publicar", "abrir", "pausar", "encerrar", "apurar", "voltar_rascunho", "arquivar"] as const;
-const ActionBody = z.object({ campaignId: id, action: z.enum(ACTIONS), nonce, por }).strict();
+const Federal = z.object({
+  contest: z.number().int().min(1).max(99999),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  numbers: z.array(z.number().int().min(0).max(99999)).min(1).max(5),
+}).strict();
+const ActionBody = z.object({ campaignId: id, action: z.enum(ACTIONS), federal: Federal.optional(), nonce, por }).strict();
 const DeliveryBody = z.object({ winnerId: id, delivered: z.boolean(), note: z.string().trim().max(200).optional(), nonce, por }).strict();
 
 function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> {
@@ -140,7 +145,7 @@ export async function partnerOverview(db: Pool, tenantId: string, incluirArquiva
       WHERE w.campaign_id IN (${ph}) ORDER BY r.position`,
     [tenantId, tenantId, ...ids],
   );
-  const [draws] = await db.query<any[]>(`SELECT d.campaign_id, d.executed_at, s.entries_count, s.canonical_sha256 FROM draws d JOIN draw_snapshots s ON s.id = d.snapshot_id WHERE d.campaign_id IN (${ph})`, ids);
+  const [draws] = await db.query<any[]>(`SELECT d.campaign_id, d.executed_at, d.method, s.entries_count, s.canonical_sha256, f.contest, DATE_FORMAT(f.contest_date, '%Y-%m-%d') contest_day, f.prize_numbers FROM draws d JOIN draw_snapshots s ON s.id = d.snapshot_id LEFT JOIN draw_federal f ON f.draw_id = d.id WHERE d.campaign_id IN (${ph})`, ids);
   return {
     prizeImages: PRIZE_IMAGES,
     campaigns: camps.map((c) => {
@@ -153,7 +158,7 @@ export async function partnerOverview(db: Pool, tenantId: string, incluirArquiva
         numeros: Number(n?.numeros ?? 0), participantes: Number(n?.participantes ?? 0),
         regulationVersion: Number(regs.find((x) => x.campaign_id === c.id)?.v ?? 0),
         prizes: prizes.filter((p) => p.campaign_id === c.id).map((p) => ({ position: p.position, name: p.name, description: p.description, image: p.image, referenceValueCents: p.reference_value_cents })),
-        draw: d ? { executedAt: d.executed_at, entries: d.entries_count, sha256: d.canonical_sha256 } : null,
+        draw: d ? { executedAt: d.executed_at, entries: d.entries_count, sha256: d.canonical_sha256, method: d.method, federal: d.contest ? { contest: d.contest, date: d.contest_day, numbers: String(d.prize_numbers).split(",").map(Number) } : null } : null,
         winners: wins.filter((w) => w.campaign_id === c.id).map((w) => ({
           id: w.id, position: w.position, luckyNumber: w.lucky_number, prize: w.prize, externalCustomerId: w.external_customer_id ?? null,
           contract: w.contract ?? null, drawnAt: w.created_at, deliveredAt: w.delivered_at, deliveryNote: w.delivery_note,
@@ -288,8 +293,17 @@ export function partnerAdminRoutes(app: FastifyInstance, db: Pool, cfg: AppConfi
     const reason = `painel do parceiro: ${b.action}${b.por ? ` (${b.por})` : ""}`.slice(0, 300);
     const t = { actorKind: "integration" as const };
     if (b.action === "apurar") {
+      if (b.federal) {
+        // O concurso não pode estar no futuro nem ser anterior ao início da campanha.
+        const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+        const fim = c.starts_at ? new Date(new Date(c.starts_at).getTime() - 3 * 3600_000).toISOString().slice(0, 10) : null;
+        if (b.federal.date > hoje) throw new AppError(400, "federal_future", "A data do concurso da Loteria Federal ainda não chegou.");
+        if (fim && b.federal.date < fim) throw new AppError(400, "federal_before_start", "O concurso informado é anterior ao início da campanha.");
+        if (b.federal.numbers.length < Math.min(c.winners_count, 5)) throw new AppError(400, "federal_insufficient", `Informe os ${Math.min(c.winners_count, 5)} primeiros prêmios da Loteria Federal.`);
+        if (c.winners_count > 5) throw new AppError(400, "federal_max_winners", "A Loteria Federal tem 5 prêmios: use no máximo 5 ganhadores.");
+      }
       await DrawEngine.lockSnapshot(db, cfg, c.id, keyId, "integration");
-      const r = await DrawEngine.execute(db, cfg, c.id, keyId, "integration");
+      const r = await DrawEngine.execute(db, cfg, c.id, keyId, "integration", b.federal ? { ...b.federal, por: b.por ?? null } : undefined);
       return { ok: true, drawId: r.drawId, winners: r.report.results.length };
     }
     await withTx(db, async (tx) => {

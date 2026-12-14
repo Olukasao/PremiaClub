@@ -8,6 +8,10 @@ import { withTx } from "../db/pool.js";
 import { transitionInTx } from "./campaigns.js";
 
 export const ALGORITHM_VERSION = "CSPRNG_SNAPSHOT_V1";
+export const FEDERAL_ALGORITHM = "FEDERAL_LOTTERY_V1";
+
+/** Resultado da Loteria Federal informado pela empresa: concurso, data e os números do 1º ao 5º prêmio (5 dígitos). */
+export interface FederalInput { contest: number; date: string; numbers: number[]; por?: string | null }
 
 /** Inteiro uniforme em [0, n) por rejeição sobre 48 bits do CSPRNG. Devolve também os bytes usados (registro). */
 export function uniformIndex(n: number): { index: number; bytesHex: string } {
@@ -58,7 +62,7 @@ export const DrawEngine = {
     });
   },
 
-  async execute(db: Pool, cfg: AppConfig, campaignId: string, actorId: string, actorKind: "user" | "integration" = "user") {
+  async execute(db: Pool, cfg: AppConfig, campaignId: string, actorId: string, actorKind: "user" | "integration" = "user", federal?: FederalInput) {
     try {
       return await withTx(db, async (tx) => {
         const [c] = await tx.query<any[]>("SELECT id, tenant_id, state, winners_count, title FROM campaigns WHERE id=? FOR UPDATE", [campaignId]);
@@ -74,13 +78,20 @@ export const DrawEngine = {
         }
         const [prizes] = await tx.query<any[]>("SELECT id, position, name FROM campaign_prizes WHERE campaign_id=? ORDER BY position", [campaignId]);
         const k = Math.min(c[0].winners_count, entries.length);
+        if (federal && (federal.numbers.length < k)) throw new AppError(400, "federal_insufficient", `A Loteria Federal tem 5 prêmios; esta campanha tem ${k} ganhadores.`);
+        const method = federal ? FEDERAL_ALGORITHM : ALGORITHM_VERSION;
         const pool = entries.map((e: any) => e); // cópia
         const drawId = uuid();
         const executedAt = new Date();
-        await tx.query("INSERT INTO draws (id, campaign_id, snapshot_id, method, executed_by, executed_at) VALUES (?,?,?,?,?,?)", [drawId, campaignId, snap.id, ALGORITHM_VERSION, actorId, executedAt]);
+        await tx.query("INSERT INTO draws (id, campaign_id, snapshot_id, method, executed_by, executed_at) VALUES (?,?,?,?,?,?)", [drawId, campaignId, snap.id, method, actorId, executedAt]);
+        if (federal) await tx.query("INSERT INTO draw_federal (draw_id, contest, contest_date, prize_numbers, informed_by) VALUES (?,?,?,?,?)", [drawId, federal.contest, federal.date, federal.numbers.join(","), federal.por ?? null]);
         const results: any[] = [];
         for (let pos = 1; pos <= k; pos++) {
-          const { index, bytesHex } = uniformIndex(pool.length);
+          // Federal: o N-ésimo prêmio da Loteria Federal (5 dígitos) decide o N-ésimo ganhador: índice = número % tamanho da lista restante.
+          // O número entra nos mesmos 12 dígitos hex que o verificador público já usa (valor % n), então a prova se refaz igual.
+          const { index, bytesHex } = federal
+            ? { index: federal.numbers[pos - 1]! % pool.length, bytesHex: federal.numbers[pos - 1]!.toString(16).padStart(12, "0").padEnd(16, "0") }
+            : uniformIndex(pool.length);
           const e = pool.splice(index, 1)[0];
           const resId = uuid();
           await tx.query("INSERT INTO draw_results (id, draw_id, position, snapshot_ordinal, ticket_id, lucky_number, random_bytes_hex) VALUES (?,?,?,?,?,?,?)",
@@ -93,8 +104,11 @@ export const DrawEngine = {
         }
         const report = {
           kind: "PremiaClub sandbox draw verification", sandbox: true, commercialValidity: false,
-          campaign: { id: campaignId, title: c[0].title }, algorithm: ALGORITHM_VERSION,
-          algorithmDescription: "Sorteio sem reposição. Para cada posição: 48 bits do CSPRNG do sistema (crypto.randomBytes), amostragem por rejeição para índice uniforme em [0, n). Entradas ordenadas por número da sorte.",
+          campaign: { id: campaignId, title: c[0].title }, algorithm: method,
+          ...(federal ? { federal: { contest: federal.contest, date: federal.date, numbers: federal.numbers.slice(0, k) } } : {}),
+          algorithmDescription: federal
+            ? "Sorteio sem reposição pela Loteria Federal. Para a posição N, usa-se o número do N-ésimo prêmio do concurso informado (5 dígitos); o ganhador é o número da sorte na posição (número % tamanho da lista restante) da lista travada, ordenada por número da sorte. O escolhido sai da lista antes da posição seguinte."
+            : "Sorteio sem reposição. Para cada posição: 48 bits do CSPRNG do sistema (crypto.randomBytes), amostragem por rejeição para índice uniforme em [0, n). Entradas ordenadas por número da sorte.",
           snapshot: { id: snap.id, entries: snap.entries_count, sha256: snap.canonical_sha256, createdAt: snap.created_at },
           executedAt: executedAt.toISOString(), results,
           limitations: "Um hash prova que o conjunto congelado não mudou depois de registrado; não prova, sozinho, imparcialidade. Apurações reais exigem modalidade autorizada (ex.: Loteria Federal) e auditoria independente.",
